@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
-import type { GuardEvent, Order, Plan, PlanDraft, PlanRequest, Portfolio, SimResult, SwapResult, SwapToSign } from '@eq/shared'
+import { PLAN_MIN_SIZE_USD, type GuardEvent, type Order, type Plan, type PlanDraft, type PlanRequest, type Portfolio, type SimResult, type SwapResult, type SwapToSign } from '@eq/shared'
 import { atPrice, buyNow, exitScore, fillNow, maxSafeSize, replay, solveStop, takeProfitTranches, type Market } from '@eq/sim'
 import { loadMarket, requireCoinGecko, type TokenMarket } from '../data/market.ts'
 import type { Deps } from '../deps.ts'
@@ -79,6 +79,8 @@ export async function ownPlan(deps: Deps, planId: string, wallet: string): Promi
 /** Builds a plan from the simulator: SL trigger solved for the loss limit, TP split by impact. */
 export async function createPlan(deps: Deps, wallet: string, req: PlanRequest): Promise<PlanDraft> {
   const cfg = deps.cfg
+  const minSize = PLAN_MIN_SIZE_USD[req.mode]
+  if (req.sizeUsd < minSize) throw badRequest(`${req.mode === 'live' ? 'Live' : 'Paper'} plans start at $${minSize}.`, 'size_min')
   if (req.mode === 'live') {
     if (!cfg.LIVE_TRADING_ENABLED || !deps.jupiter) throw forbidden('Live trading is disabled on this server. Use paper mode.', 'live_disabled')
     if (req.sizeUsd > cfg.LIVE_MAX_SIZE_USD) throw badRequest(`Live plans are capped at $${cfg.LIVE_MAX_SIZE_USD} while this is experimental.`, 'live_cap')

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { PlanDraft, PlanMode, TokenHeader, TpLevel } from '@eq/shared'
-import { computed, ref } from 'vue'
+import { PLAN_MIN_SIZE_USD, type PlanDraft, type PlanMode, type TokenHeader, type TpLevel } from '@eq/shared'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, ApiRequestError } from '~/utils/client.ts'
 import Attribution from '~/components/Attribution.vue'
@@ -36,9 +36,21 @@ const busy = ref<'' | 'draft' | 'activate'>('')
 const error = ref('')
 const liveAllowed = computed(() => cfg.value?.liveTradingEnabled === true)
 const tpTotal = computed(() => tp.value.reduce((s, l) => s + l.sellPct, 0))
-const canDraft = computed(
-  () => sizeUsd.value >= 10 && tpTotal.value <= 100 && (mode.value === 'paper' || (liveConfirmed.value && sizeUsd.value <= (cfg.value?.liveMaxSizeUsd ?? 0))),
-)
+const minSize = computed(() => PLAN_MIN_SIZE_USD[mode.value])
+const maxSize = computed(() => (mode.value === 'live' ? (cfg.value?.liveMaxSizeUsd ?? 0) : 50_000))
+const sizeOk = computed(() => sizeUsd.value >= minSize.value && sizeUsd.value <= maxSize.value)
+const sizeHint = computed(() => {
+  if (sizeOk.value) return ''
+  const range = `${usd(minSize.value)}–${usd(maxSize.value)}`
+  return mode.value === 'live' ? `Live plans: ${range} on this server.` : `Paper plans: ${range}.`
+})
+const canDraft = computed(() => sizeOk.value && tpTotal.value <= 100 && (mode.value === 'paper' || liveConfirmed.value))
+
+// Keep the size valid when the mode changes: the paper default ($250) is far above the live cap.
+watch(mode, () => {
+  sizeUsd.value = Math.min(Math.max(sizeUsd.value, minSize.value), maxSize.value)
+  draft.value = null
+})
 
 function addLevel() {
   const lastMultiple = tp.value.at(-1)?.multiple ?? 1.5
@@ -110,7 +122,8 @@ async function activate() {
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="block">
             <span class="text-sm text-muted">Position size (USD)</span>
-            <input v-model.number="sizeUsd" type="number" min="10" :max="mode === 'live' ? cfg?.liveMaxSizeUsd : 50000" step="10" class="input num mt-1" />
+            <input v-model.number="sizeUsd" type="number" :min="minSize" :max="maxSize" :step="mode === 'live' ? 0.5 : 10" class="input num mt-1" />
+            <span v-if="sizeHint" class="mt-1 block text-xs text-critical-ink" role="alert">{{ sizeHint }}</span>
           </label>
           <label class="block">
             <span class="flex justify-between text-sm text-muted">Most I can lose <span class="num text-ink">−{{ maxLossPct }}%</span></span>

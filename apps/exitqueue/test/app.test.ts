@@ -185,6 +185,21 @@ describe('paper trading', () => {
     expect(res.body.code).toBe('live_disabled')
   })
 
+  it('plan sizes have a per-mode minimum: $10 paper, $1 live', async () => {
+    const { client: cg } = fakeCoinGecko(marketRoutes())
+    const c = client(await testDeps(cg))
+    await signIn(c)
+    const paper = await c.post<{ code: string }>('/plans', { mint: MINT, sizeUsd: 5, maxLossPct: 30, tp: [], mode: 'paper' })
+    expect(paper.status).toBe(400)
+    expect(paper.body.code).toBe('size_min')
+    // $1 passes validation; this server has live trading off, so it stops there
+    const live = await c.post<{ code: string }>('/plans', { mint: MINT, sizeUsd: 1, maxLossPct: 30, tp: [], mode: 'live' })
+    expect(live.status).toBe(403)
+    expect(live.body.code).toBe('live_disabled')
+    const tooSmall = await c.post<{ code: string }>('/plans', { mint: MINT, sizeUsd: 0.5, maxLossPct: 30, tp: [], mode: 'live' })
+    expect(tooSmall.status).toBe(400)
+  })
+
   it('the guard tightens a paper stop when a profitable insider sells', async () => {
     const { client: cg } = fakeCoinGecko(marketRoutes())
     const deps = await testDeps(cg, { GUARD_MIN_SELL_USD: '1000' })

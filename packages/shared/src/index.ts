@@ -163,6 +163,9 @@ export interface SimResult {
 // ---------- Plans & trading ----------
 
 export type PlanMode = 'paper' | 'live'
+
+/** Smallest plan size per mode. Live plans may be tiny so a first mainnet test can risk $1. */
+export const PLAN_MIN_SIZE_USD: Record<PlanMode, number> = { paper: 10, live: 1 }
 export type PlanStatus = 'draft' | 'active' | 'closed' | 'cancelled'
 export type OrderKind = 'entry' | 'tp' | 'sl' | 'exit'
 export type OrderStatus = 'planned' | 'pending' | 'filled' | 'cancelled'
