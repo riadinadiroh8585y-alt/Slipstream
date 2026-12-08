@@ -71,13 +71,13 @@ CoinGecko data is never exported: the API only returns what each screen shows.
 
 ## Run it
 
-Requires Node.js ≥ 22.12 and a CoinGecko API key with on-chain access.
+Requires Node.js ≥ 22.16 (it uses the built-in `node:sqlite`) and a CoinGecko API key with on-chain access.
 
 ```bash
 git clone <this repo> exitqueue && cd exitqueue
 npm install
 cp .env.example .env        # then set COINGECKO_API_KEY
-npm run dev                 # API on http://127.0.0.1:8788, web on http://127.0.0.1:5174
+npm run dev                 # Nuxt: pages and API on http://127.0.0.1:5174
 ```
 
 Open http://127.0.0.1:5174, pick a trending token, move the size slider. To paper trade, connect a wallet (it only signs
@@ -87,30 +87,41 @@ Other commands:
 
 ```bash
 npm test             # unit + API tests, no API key needed (synthetic fixtures)
-npm run typecheck    # all packages + vue-tsc
+npm run typecheck    # all packages + nuxt typecheck
 npm run probe -- <mint>   # fetch the real CoinGecko responses for a token (written to data/probe, git-ignored)
+npm run build && npm start # production build (.output/) served by Nitro
 ```
 
-**Production:** one Docker image serves the API and the built web app:
+**Production:** one Docker image runs the Nuxt server (Nitro), which serves the API and the SPA:
 
 ```bash
 docker build -t exitqueue .
 docker run -p 8788:8788 --env-file .env -e PUBLIC_URL=https://your.domain exitqueue
 ```
 
-Use a Turso database (`DATABASE_URL=libsql://…`, `DATABASE_AUTH_TOKEN`) or mount a volume on `/app/apps/api/data`.
+Use a Turso database (`DATABASE_URL=libsql://…`, `DATABASE_AUTH_TOKEN`) or mount a volume on `/app/data`.
 Migrations run at start.
 
 ## Architecture
+
+One **Nuxt 4** app: the browser side is a Vue SPA, and the API runs as Nitro server routes in the same process.
+The model itself is a pure TypeScript package with no framework.
+
 
 ```
 packages/core     CoinGecko client (throttle, TTL cache, Sourced<T>), Solana helpers, attribution
 packages/shared   API DTO types shared by the API and the web app
 packages/sim      Pure, deterministic model: pools (CPMM), exit queue, replay, max safe size,
                   Exit Score, stop solver, take-profit tranches  (unit-tested)
-apps/api          Hono API: tokens, simulate, plans, paper portfolio, SIWS auth, SSE events,
-                  Jupiter Swap v2 client, jobs (paper fills 15 s, guard 30 s, accuracy hourly)
-apps/web          Vue 3 + Vite + Tailwind: Home, Token, Plan builder, Plan, Portfolio, Accuracy, Methodology
+apps/exitqueue   Nuxt 4 full-stack app (SPA mode)
+  app/            Vue pages (Home, Token, Plan builder, Plan, Portfolio, Accuracy, Methodology),
+                  components, Wallet Standard + Sign-In With Solana composables, Tailwind 4 theme
+  server/api/v1/  Nitro server routes: tokens, simulate, trending, plans, paper portfolio, auth,
+                  SSE plan events, accuracy, methodology
+  server/plugins  boot: database migrations, dependencies, background jobs
+                  (paper fills 15 s, guard 30 s, accuracy hourly)
+  server/lib/     framework-free services: CoinGecko market loader, plan engine, Jupiter Swap v2
+                  client, txguard, session auth, Drizzle/libSQL schema
 ```
 
 The model, its weights (versioned) and every assumption are on the in-app **Methodology** page and in
@@ -137,10 +148,10 @@ Built during the hackathon. These pieces were adapted from the author's earlier 
 
 | From | Used in |
 |---|---|
-| Who Got Paid (`packages/core` CoinGecko client, cache, attribution, Solana helpers; API skeleton: env, errors, log, db, rate limit, job scheduler; web shell: App, PageState, Attribution) | `packages/core`, `apps/api/src`, `apps/web/src` |
-| Autonomous Launchpad (Sign-In With Solana session, Wallet Standard composable, base64/base58 helpers) | `apps/api/src/auth/session.ts`, `apps/web/src/lib/useWallet.ts`, `apps/web/src/lib/encoding.ts` |
-| meridian (Jupiter order → sign → execute flow, re-written for in-browser signing) | `apps/api/src/jupiter.ts` |
-| euto-protocol (dark theme tokens, as a starting palette) | `apps/web/src/styles/main.css` |
+| Who Got Paid (`packages/core` CoinGecko client, cache, attribution, Solana helpers; server skeleton: env, errors, log, db, rate limit, job scheduler; UI shell: PageState, Attribution) | `packages/core`, `apps/exitqueue/server/lib`, `apps/exitqueue/app` |
+| Autonomous Launchpad (Sign-In With Solana session, Wallet Standard composable, base64/base58 helpers) | `apps/exitqueue/server/lib/auth/session.ts`, `apps/exitqueue/app/composables/useWallet.ts`, `apps/exitqueue/app/utils/encoding.ts` |
+| meridian (Jupiter order → sign → execute flow, re-written for in-browser signing) | `apps/exitqueue/server/lib/jupiter.ts` |
+| euto-protocol (dark theme tokens, as a starting palette) | `apps/exitqueue/app/assets/css/main.css` |
 
 ## License
 

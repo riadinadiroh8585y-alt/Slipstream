@@ -10,22 +10,19 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.16"
   },
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @eq/api\" \"npm run dev -w @eq/web\"",
-    "dev:api": "npm run dev -w @eq/api",
-    "dev:web": "npm run dev -w @eq/web",
-    "build": "npm run build -w @eq/web",
-    "start": "npm run start -w @eq/api",
+    "dev": "npm run dev -w @eq/app",
+    "build": "npm run build -w @eq/app",
+    "start": "npm run start -w @eq/app",
     "test": "vitest run",
-    "typecheck": "tsc -p packages/core && tsc -p packages/shared && tsc -p packages/sim && tsc -p apps/api && npm run typecheck -w @eq/web",
-    "db:generate": "npm run db:generate -w @eq/api",
-    "probe": "npm run probe -w @eq/api --"
+    "typecheck": "tsc -p packages/core && tsc -p packages/shared && tsc -p packages/sim && npm run typecheck -w @eq/app",
+    "db:generate": "npm run db:generate -w @eq/app",
+    "probe": "npm run probe -w @eq/app --"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "concurrently": "^10.1.0",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"

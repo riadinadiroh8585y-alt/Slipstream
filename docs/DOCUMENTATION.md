@@ -5,7 +5,7 @@
 > 1. **Jupiter Swap v2** (`GET /swap/v2/order`, `POST /swap/v2/execute`) replaces the older `swap/v1 quote/swap`. A quote with no `taker` is used as a free cross-check of the simulator's entry impact.
 > 2. **Live stops and take-profits are watched, not resting.** Jupiter Trigger v2 needs JWT auth, a Jupiter-managed vault and a $10 minimum per order, so live TP/SL is handled by the guard, which prompts a one-click exit swap. Paper plans fill automatically.
 > 3. **Young tokens:** `top_holders` / `top_traders` are empty for roughly the first 12–36 hours. The queue then falls back to `/info` aggregates and the UI marks it "reduced accuracy". Holders labelled `LP` are excluded.
-> 4. **Stack:** Vue 3 + Vite + Tailwind instead of Next.js; Hono + Drizzle/libSQL API; hand-built SVG charts. Sign-In With Solana sessions replace JWTs.
+> 4. **Stack:** Nuxt 4 full-stack (Vue SPA + Nitro server routes) instead of Next.js; Drizzle/libSQL; Tailwind 4; hand-built SVG charts. Sign-In With Solana sessions replace JWTs.
 > 5. **Pool model details** that were left open: reserves are split half/half; concentrated pools use 60% usable depth; fees come from a per-DEX table because CoinGecko's pool list does not report them; pools priced more than 15% from the deepest pool are left out and every kept pool is aligned to the deepest pool's price.
 
 ---

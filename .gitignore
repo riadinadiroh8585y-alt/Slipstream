@@ -4,7 +4,11 @@ node_modules/
 !.env.example
 dist/
 *.log
-data/
+/data/
+apps/*/data/
+.nuxt/
+.output/
+.data/
 *.db
 *.db-*
 .DS_Store
