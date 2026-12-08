@@ -1,0 +1,12 @@
+{
+  "name": "@eq/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@solana/kit": "^8.6.0"
+  }
+}
