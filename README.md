@@ -21,7 +21,9 @@ Built for the **Long Tail** hackathon (CoinGecko × Superteam Earn), **Trading &
 - Live app: _add URL after deploy_
 - Demo video (≤ 3 min): _add link_
 
-![Token page](docs/screenshots/token.png)
+![Token page: exit simulator, liquidity map and exit queue](docs/screenshots/token.png)
+
+![Home: trending Solana tokens with $1K buy impact and Exit Score](docs/screenshots/home.png)
 
 ## Are the numbers right?
 
@@ -32,6 +34,8 @@ The track asks whether the numbers are right and whether the risk is visible. Ex
 - **Accuracy page (real trades only).** Every hour a job takes real sells of $300 or more on trending Solana pools,
   predicts each one's price impact from the pools before it, and compares with the price right after it. Predicted vs
   actual is plotted at `/accuracy` with the mean and median absolute error. Nothing on that page is simulated.
+
+![Accuracy page: predicted vs actual impact of real sells](docs/screenshots/accuracy.png)
 
 ## How CoinGecko API is used
 
