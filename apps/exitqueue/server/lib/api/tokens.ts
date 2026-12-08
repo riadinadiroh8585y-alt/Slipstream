@@ -1,10 +1,11 @@
 import { z } from 'zod'
+import { isSolanaAddress } from '@eq/core'
 import type { ExitQueue, JupiterCheck, SimResult, TrendingToken } from '@eq/shared'
 import { buildQueue, buy, clonePools, exitScore, firstWave, lossCurve, marketPrice, maxSafeSize, modelPools, replay, WEIGHTS_VERSION, type Market } from '@eq/sim'
 import { liquidityMap, loadMarket, requireCoinGecko, tokenHeader, type TokenMarket } from '../data/market.ts'
 import { parseCloses, parseTrendingPools } from '../data/parse.ts'
 import type { Deps } from '../deps.ts'
-import { badRequest } from '../errors.ts'
+import { badRequest, notFound } from '../errors.ts'
 import { toBaseUnits, USDC_DECIMALS, USDC_MINT } from '../jupiter.ts'
 import { addressParam } from './params.ts'
 
@@ -176,3 +177,65 @@ export async function trending(deps: Deps) {
 }
 
 export type { Market }
+
+/** Quote-side mints: a pool against one of these is a pool of the *other* token. */
+const QUOTE_MINTS = new Set([
+  'So11111111111111111111111111111111111111112', // wSOL
+  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', // USDC
+  'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', // USDT
+])
+const RESOLVE_TTL_MS = 60 * 60_000
+
+const mintOf = (rel: unknown): string | null => {
+  const id = (rel as { data?: { id?: unknown } } | undefined)?.data?.id
+  return typeof id === 'string' && id.startsWith('solana_') ? id.slice('solana_'.length) : null
+}
+
+/**
+ * Turns whatever address a link carried into a token mint. GeckoTerminal and DexScreener links
+ * name the pool (pair), not the token: for those, the pool's non-quote side is the token.
+ */
+type PoolRel = { attributes?: { address?: unknown }; relationships?: { base_token?: unknown; quote_token?: unknown } }
+
+/** The token side of a pool: the side that is not SOL or a stablecoin. */
+function tokenSide(pool: PoolRel | undefined): string | null {
+  const base = mintOf(pool?.relationships?.base_token)
+  const quote = mintOf(pool?.relationships?.quote_token)
+  return base && !QUOTE_MINTS.has(base) ? base : quote && !QUOTE_MINTS.has(quote) ? quote : base
+}
+
+/**
+ * Turns whatever address a link carried into a token mint.
+ * - GeckoTerminal and DexScreener links name the pool (pair), not the token: the token is the
+ *   pool's non-quote side.
+ * - DexScreener writes Solana addresses in lower case, which breaks base58: CoinGecko's pool search
+ *   is case-insensitive, so it finds the real address.
+ */
+export async function resolveAddress(deps: Deps, address: string | undefined): Promise<{ mint: string; kind: 'token' | 'pool' }> {
+  const a = (address ?? '').trim()
+  const lower = /^[0-9a-z]{32,44}$/.test(a)
+  if (!isSolanaAddress(a) && !lower) throw badRequest('That is not a valid Solana address.', 'bad_address')
+  const cg = requireCoinGecko(deps.coingecko)
+
+  if (isSolanaAddress(a)) {
+    if (await cg.getOrNull(`/onchain/networks/solana/tokens/${a}`, {}, RESOLVE_TTL_MS)) return { mint: a, kind: 'token' }
+    const pool = await cg.getOrNull<{ data?: PoolRel }>(`/onchain/networks/solana/pools/${a}`, {}, RESOLVE_TTL_MS)
+    const mint = tokenSide(pool?.data?.data)
+    if (mint) return { mint, kind: 'pool' }
+  }
+
+  if (lower) {
+    const found = await cg.getOrNull<{ data?: PoolRel[] }>(`/onchain/search/pools`, { query: a, network: 'solana' }, RESOLVE_TTL_MS)
+    const pools = found?.data?.data ?? []
+    const pool = pools.find((p) => String(p.attributes?.address ?? '').toLowerCase() === a)
+    const mint = pool ? tokenSide(pool) : null
+    if (mint) return { mint, kind: 'pool' }
+    // a lower-cased token address: any of its pools names it
+    for (const p of pools) {
+      for (const side of [mintOf(p.relationships?.base_token), mintOf(p.relationships?.quote_token)]) {
+        if (side && side.toLowerCase() === a) return { mint: side, kind: 'token' }
+      }
+    }
+  }
+  throw notFound('No Solana token or pool with this address on CoinGecko.')
+}

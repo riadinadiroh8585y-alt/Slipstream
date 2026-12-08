@@ -6,7 +6,7 @@ import type { Deps } from '../server/lib/deps.ts'
 import { guardJob } from '../server/lib/jobs/guard.ts'
 import { paperFillsJob } from '../server/lib/jobs/paperFills.ts'
 import { testServer } from './server.ts'
-import { DEV, fakeCoinGecko, marketRoutes, MINT, POOL_A, PRICE, testDeps, WHALE } from './helpers.ts'
+import { addr, DEV, fakeCoinGecko, marketRoutes, MINT, POOL_A, PRICE, testDeps, tokenBody, WHALE } from './helpers.ts'
 
 const ORIGIN = 'http://localhost:5174'
 
@@ -68,6 +68,26 @@ describe('meta', () => {
     const { client: cg } = fakeCoinGecko(marketRoutes())
     const c = client(await testDeps(cg))
     expect((await c.get(`/tokens/not-an-address`)).status).toBe(400)
+  })
+})
+
+describe('address lookup', () => {
+  it('maps a pool address (GeckoTerminal/DexScreener links) to its token; a mint maps to itself', async () => {
+    const routes = marketRoutes().filter(([re]) => !re.source.includes('tokens\\/[^/?]+'))
+    routes.push([new RegExp(`/networks/solana/tokens/${MINT}(\\?|$)`), () => tokenBody])
+    // wSOL is the base here, so the token is the quote side
+    const poolBody = { data: { relationships: { base_token: { data: { id: 'solana_So11111111111111111111111111111111111111112' } }, quote_token: { data: { id: `solana_${MINT}` } } } } }
+    routes.push([new RegExp(`/networks/solana/pools/${POOL_A}(\\?|$)`), () => poolBody])
+    routes.push([/\/onchain\/search\/pools/, () => ({ data: [{ attributes: { address: POOL_A }, ...poolBody.data }] })])
+    const { client: cg } = fakeCoinGecko(routes)
+    const c = client(await testDeps(cg))
+
+    expect((await c.get<{ mint: string; kind: string }>(`/resolve/${POOL_A}`)).body).toEqual({ mint: MINT, kind: 'pool' })
+    expect((await c.get<{ mint: string; kind: string }>(`/resolve/${MINT}`)).body).toEqual({ mint: MINT, kind: 'token' })
+    expect((await c.get(`/resolve/${addr(42)}`)).status).toBe(404)
+    // DexScreener links lower-case the pool address: found through the case-insensitive pool search
+    expect((await c.get<{ mint: string }>(`/resolve/${POOL_A.toLowerCase()}`)).body.mint).toBe(MINT)
+    expect((await c.get(`/resolve/not-an-address`)).status).toBe(400)
   })
 })
 

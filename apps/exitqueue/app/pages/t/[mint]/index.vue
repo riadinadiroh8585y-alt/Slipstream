@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { ExitQueue, LiquidityMap, SimResult, TokenHeader } from '@eq/shared'
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
-import { api } from '~/utils/client.ts'
+import { useRoute, useRouter } from 'vue-router'
+import { api, ApiRequestError } from '~/utils/client.ts'
 import Attribution from '~/components/Attribution.vue'
 import ExitScoreBadge from '~/components/ExitScoreBadge.vue'
 import LiquidityMapView from '~/components/LiquidityMap.vue'
@@ -17,8 +17,21 @@ import { useApi } from '~/composables/useApi.ts'
 definePageMeta({ title: 'Token' })
 
 const route = useRoute()
+const router = useRouter()
 const mint = computed(() => String(route.params.mint))
-const header = useApi(() => api<TokenHeader>(`/tokens/${mint.value}`, { timeoutMs: 45_000 }))
+const header = useApi(async () => {
+  const address = mint.value
+  try {
+    return await api<TokenHeader>(`/tokens/${address}`, { timeoutMs: 45_000 })
+  } catch (err) {
+    // A pool address (from a GeckoTerminal or DexScreener link) is not a token: move to its token.
+    if (!(err instanceof ApiRequestError) || err.status !== 404) throw err
+    const resolved = await api<{ mint: string }>(`/resolve/${address}`, { timeoutMs: 20_000 }).catch(() => null)
+    if (!resolved || resolved.mint === address) throw err
+    await router.replace(`/t/${resolved.mint}`)
+    return new Promise<TokenHeader>(() => {}) // the route change reloads the header for the token
+  }
+})
 // The rest loads once the token is known to exist (the server then answers from the same market
 // snapshot, so this costs no extra upstream calls); a wrong address makes one request, not four.
 const afterHeader = <T,>(load: () => Promise<T>) => () => (header.data.value ? load() : new Promise<T>(() => {}))

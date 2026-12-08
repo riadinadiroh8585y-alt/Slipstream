@@ -2,7 +2,7 @@
 import type { TrendingToken } from '@eq/shared'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { api } from '~/utils/client.ts'
+import { api, ApiRequestError } from '~/utils/client.ts'
 import Attribution from '~/components/Attribution.vue'
 import ExitScoreBadge from '~/components/ExitScoreBadge.vue'
 import PageState from '~/components/PageState.vue'
@@ -15,16 +15,26 @@ definePageMeta({ title: '' })
 const router = useRouter()
 const query = ref('')
 const searchError = ref('')
+const searching = ref(false)
 const trending = useApi(() => api<{ items: TrendingToken[] }>('/trending'))
 
-function go() {
-  const mint = parseMintInput(query.value)
-  if (!mint) {
+/** Links from GeckoTerminal and DexScreener carry the pool address: the server maps it to the token. */
+async function go() {
+  const address = parseMintInput(query.value)
+  if (!address) {
     searchError.value = 'Paste a Solana token mint address, or a GeckoTerminal, DexScreener or pump.fun link.'
     return
   }
   searchError.value = ''
-  void router.push(`/t/${mint}`)
+  searching.value = true
+  try {
+    const { mint } = await api<{ mint: string }>(`/resolve/${address}`, { timeoutMs: 20_000 })
+    await router.push(`/t/${mint}`)
+  } catch (err) {
+    searchError.value = err instanceof ApiRequestError ? err.message : 'Could not look up that address. Try again.'
+  } finally {
+    searching.value = false
+  }
 }
 
 const steps = [
@@ -44,7 +54,7 @@ const steps = [
       </p>
       <form class="mx-auto mt-6 flex max-w-2xl gap-2" @submit.prevent="go">
         <input v-model="query" class="input num" placeholder="Token mint address or GeckoTerminal / DexScreener / pump.fun link" aria-label="Token address or link" />
-        <button class="btn btn-primary shrink-0" type="submit">Analyse</button>
+        <button class="btn btn-primary shrink-0" type="submit" :disabled="searching">{{ searching ? 'Looking up…' : 'Analyse' }}</button>
       </form>
       <p v-if="searchError" class="mt-2 text-sm text-critical-ink" role="alert">{{ searchError }}</p>
     </section>
