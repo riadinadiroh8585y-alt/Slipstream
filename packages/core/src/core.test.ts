@@ -17,6 +17,37 @@ function client(responses: Response[], plan: 'pro' | 'demo' = 'pro') {
 }
 
 describe('CoinGeckoClient', () => {
+  it('sends a burst at once, then holds the per-second and per-minute limits', async () => {
+    let clock = 0
+    const startedAt: number[] = []
+    const fetchImpl = (async () => {
+      startedAt.push(clock)
+      return json({})
+    }) as unknown as typeof fetch
+    const cg = new CoinGeckoClient({
+      apiKey: 'k', fetchImpl, rpm: 10, burst: 4,
+      now: () => clock,
+      sleep: async (ms) => { clock += ms },
+    })
+    await Promise.all(Array.from({ length: 11 }, (_, i) => cg.get(`/r${i}`, {}, 0)))
+    expect(startedAt.slice(0, 4)).toEqual([0, 0, 0, 0])
+    expect(startedAt[4]).toBe(1_000) // fifth waits for the 1 s burst window
+    expect(startedAt[8]).toBe(2_000)
+    expect(startedAt[10]).toBe(60_000) // eleventh waits for the first start to leave the minute
+  })
+
+  it('serves the last good response when a refresh is rate-limited', async () => {
+    let clock = 0
+    const responses = [json({ n: 1 }), json({}, 429), json({}, 429)]
+    const fetchImpl = (async () => responses.shift() ?? json({}, 500)) as unknown as typeof fetch
+    const cg = new CoinGeckoClient({ apiKey: 'k', fetchImpl, rpm: 1_000, now: () => clock, sleep: async (ms) => { clock += ms } })
+    const first = await cg.get('/s', {}, 1_000)
+    clock += 5_000
+    const again = await cg.get('/s', {}, 1_000)
+    expect(again.data).toEqual({ n: 1 })
+    expect(again.fetchedAt).toBe(first.fetchedAt)
+  })
+
   it('uses the pro host and header for pro keys', async () => {
     const { cg, calls } = client([json({ ok: 1 })])
     const res = await cg.get('/ping')

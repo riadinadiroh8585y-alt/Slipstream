@@ -19,7 +19,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p packages/core && tsc -p packages/shared && tsc -p packages/sim && npm run typecheck -w @eq/app",
     "db:generate": "npm run db:generate -w @eq/app",
-    "probe": "npm run probe -w @eq/app --"
+    "probe": "npm run probe -w @eq/app --",
+    "e2e:paper": "npm run e2e:paper -w @eq/app"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

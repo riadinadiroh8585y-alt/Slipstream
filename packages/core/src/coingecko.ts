@@ -44,6 +44,8 @@ export interface CoinGeckoClientOptions {
   baseUrl?: string
   /** Requests per minute this process may use (stay under the plan limit; the key is shared). */
   rpm?: number
+  /** Most requests started within one second (default 8). */
+  burst?: number
   /** Default cache TTL in ms for GET responses. */
   defaultTtlMs?: number
   fetchImpl?: typeof fetch
@@ -60,25 +62,33 @@ const NETWORK = 'solana'
 export class CoinGeckoClient {
   readonly plan: CoinGeckoPlan
   private readonly baseUrl: string
-  private readonly minIntervalMs: number
+  private readonly rpm: number
+  private readonly burst: number
   private readonly defaultTtlMs: number
   private readonly fetchImpl: typeof fetch
   private readonly now: () => number
   private readonly sleep: (ms: number) => Promise<void>
   private readonly cache: ResultCache<Sourced<unknown>>
   private queue: Promise<void> = Promise.resolve()
-  private lastRequestAt = 0
+  /** Start times of the requests sent in the last minute (sliding window). */
+  private starts: number[] = []
 
   constructor(private readonly opts: CoinGeckoClientOptions) {
     if (!opts.apiKey) throw new Error('COINGECKO_API_KEY is required')
     this.plan = opts.plan ?? 'pro'
     this.baseUrl = (opts.baseUrl ?? (this.plan === 'pro' ? PRO_BASE_URL : DEMO_BASE_URL)).replace(/\/$/, '')
-    this.minIntervalMs = Math.ceil(60_000 / (opts.rpm ?? (this.plan === 'pro' ? 300 : 25)))
+    this.rpm = Math.max(1, opts.rpm ?? (this.plan === 'pro' ? 300 : 25))
+    this.burst = Math.max(1, Math.min(opts.burst ?? 8, this.rpm))
     this.defaultTtlMs = opts.defaultTtlMs ?? 30_000
     this.fetchImpl = opts.fetchImpl ?? fetch
     this.now = opts.now ?? Date.now
     this.sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
-    this.cache = new ResultCache<Sourced<unknown>>(2_000, this.now)
+    // A failed refresh (rate limit, 5xx, network) serves the last good response for up to 10 min;
+    // its fetchedAt stays the original time, so the UI shows how old it is.
+    this.cache = new ResultCache<Sourced<unknown>>(2_000, this.now, {
+      maxStaleMs: 10 * 60_000,
+      staleOnError: (err) => !(err instanceof CoinGeckoError) || err.status === 429 || err.status >= 500,
+    })
   }
 
   /** GET returning the parsed JSON body. Throws CoinGeckoError on non-2xx. */
@@ -113,11 +123,23 @@ export class CoinGeckoClient {
     return { endpoint, fetchedAt: new Date(this.now()).toISOString(), data: await res.json() }
   }
 
+  /**
+   * Sliding-window limiter: at most `rpm` request starts in any 60 s and `burst` in any 1 s.
+   * A page that needs a handful of calls sends them at once instead of one every 60000/rpm ms.
+   */
   private throttle(): Promise<void> {
     const next = this.queue.then(async () => {
-      const wait = this.lastRequestAt + this.minIntervalMs - this.now()
-      if (wait > 0) await this.sleep(wait)
-      this.lastRequestAt = this.now()
+      for (;;) {
+        const now = this.now()
+        this.starts = this.starts.filter((t) => now - t < 60_000)
+        const lastSecond = this.starts.filter((t) => now - t < 1_000)
+        let wait = 0
+        if (this.starts.length >= this.rpm) wait = this.starts[this.starts.length - this.rpm]! + 60_000 - now
+        if (lastSecond.length >= this.burst) wait = Math.max(wait, lastSecond[lastSecond.length - this.burst]! + 1_000 - now)
+        if (wait <= 0) break
+        await this.sleep(wait)
+      }
+      this.starts.push(this.now())
     })
     this.queue = next.catch(() => undefined)
     return next

@@ -5,10 +5,10 @@ import { api } from '~/utils/client.ts'
 import Attribution from '~/components/Attribution.vue'
 import PageState from '~/components/PageState.vue'
 import StatTile from '~/components/StatTile.vue'
-import { ago, pct, price, usd } from '~/utils/format.ts'
+import { ago, pct, price, usd, signClass } from '~/utils/format.ts'
 import { useApi } from '~/composables/useApi.ts'
 
-definePageMeta({ title: 'Paper portfolio', middleware: 'wallet' })
+definePageMeta({ title: 'Paper portfolio', walletOnly: true })
 
 const pf = useApi(() => api<Portfolio>('/paper/portfolio'))
 const d = computed(() => pf.data.value)
@@ -41,7 +41,7 @@ const statusText = { draft: 'Draft', active: 'Active', closed: 'Closed', cancell
               <td class="num py-1.5 text-right">{{ price(p.avgPriceUsd) }}</td>
               <td class="num py-1.5 text-right">{{ price(p.markPriceUsd) }}</td>
               <td class="num py-1.5 text-right">{{ usd(p.valueUsd) }}</td>
-              <td class="num py-1.5 text-right" :class="(p.pnlPct ?? 0) >= 0 ? 'text-good-ink' : 'text-critical-ink'">{{ pct(p.pnlPct, { signed: true }) }}</td>
+              <td class="num py-1.5 text-right" :class="signClass(p.pnlPct)">{{ pct(p.pnlPct, { signed: true }) }}</td>
             </tr>
           </tbody>
         </table>
@@ -56,7 +56,7 @@ const statusText = { draft: 'Draft', active: 'Active', closed: 'Closed', cancell
             <span class="chip">{{ p.mode === 'paper' ? 'Paper' : 'Live' }}</span>
             <span class="chip">{{ statusText[p.status] }}</span>
             <span class="num text-muted">{{ usd(p.sizeUsd) }}</span>
-            <span class="num ml-auto" :class="(p.pnlPct ?? 0) >= 0 ? 'text-good-ink' : 'text-critical-ink'">{{ pct(p.pnlPct, { signed: true }) }}</span>
+            <span class="num ml-auto" :class="signClass(p.pnlPct)">{{ pct(p.pnlPct, { signed: true }) }}</span>
             <span class="w-24 text-right text-xs text-faint">{{ ago(p.createdAt) }}</span>
           </li>
         </ul>

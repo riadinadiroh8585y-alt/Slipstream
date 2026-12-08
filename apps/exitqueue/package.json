@@ -8,9 +8,10 @@
     "build": "nuxt build",
     "start": "node --env-file-if-exists=../../.env .output/server/index.mjs",
     "postinstall": "nuxt prepare",
-    "typecheck": "nuxt typecheck",
+    "typecheck": "nuxt typecheck && tsc -p scripts && tsc -p test",
     "db:generate": "drizzle-kit generate",
-    "probe": "tsx --env-file-if-exists=../../.env scripts/probe.ts"
+    "probe": "tsx --env-file-if-exists=../../.env scripts/probe.ts",
+    "e2e:paper": "tsx scripts/e2e-paper.ts"
   },
   "dependencies": {
     "@eq/core": "*",

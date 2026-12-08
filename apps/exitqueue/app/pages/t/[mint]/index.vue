@@ -11,7 +11,7 @@ import QueueBars from '~/components/QueueBars.vue'
 import SimulatorPanel from '~/components/SimulatorPanel.vue'
 import Sparkline from '~/components/Sparkline.vue'
 import StatTile from '~/components/StatTile.vue'
-import { age, num, pct, price, solscan, usd } from '~/utils/format.ts'
+import { age, num, pct, price, solscan, usd, signClass } from '~/utils/format.ts'
 import { useApi } from '~/composables/useApi.ts'
 
 definePageMeta({ title: 'Token' })
@@ -19,9 +19,12 @@ definePageMeta({ title: 'Token' })
 const route = useRoute()
 const mint = computed(() => String(route.params.mint))
 const header = useApi(() => api<TokenHeader>(`/tokens/${mint.value}`, { timeoutMs: 45_000 }))
-const liquidity = useApi(() => api<LiquidityMap>(`/tokens/${mint.value}/liquidity`, { timeoutMs: 45_000 }))
-const queue = useApi(() => api<ExitQueue>(`/tokens/${mint.value}/queue`, { timeoutMs: 45_000 }))
-const chart = useApi(() => api<{ points: [number, number][] }>(`/tokens/${mint.value}/chart`, { timeoutMs: 45_000 }))
+// The rest loads once the token is known to exist (the server then answers from the same market
+// snapshot, so this costs no extra upstream calls); a wrong address makes one request, not four.
+const afterHeader = <T,>(load: () => Promise<T>) => () => (header.data.value ? load() : new Promise<T>(() => {}))
+const liquidity = useApi(afterHeader(() => api<LiquidityMap>(`/tokens/${mint.value}/liquidity`, { timeoutMs: 45_000 })))
+const queue = useApi(afterHeader(() => api<ExitQueue>(`/tokens/${mint.value}/queue`, { timeoutMs: 45_000 })))
+const chart = useApi(afterHeader(() => api<{ points: [number, number][] }>(`/tokens/${mint.value}/chart`, { timeoutMs: 45_000 })))
 const points = computed(() => (chart.data.value?.points ?? []).map(([t, close]) => ({ t, close })))
 const sim = ref<SimResult | null>(null)
 const h = computed(() => header.data.value)
@@ -51,7 +54,7 @@ const flags = computed(() => {
             <h1 class="text-2xl font-bold">{{ h.symbol }} <span class="text-base font-normal text-muted">{{ h.name }}</span></h1>
             <p class="flex flex-wrap items-baseline gap-x-3 text-sm">
               <span class="num text-lg">{{ price(h.priceUsd) }}</span>
-              <span class="num" :class="(h.priceChange24hPct ?? 0) >= 0 ? 'text-good-ink' : 'text-critical-ink'">{{ pct(h.priceChange24hPct, { signed: true }) }} 24h</span>
+              <span class="num" :class="signClass(h.priceChange24hPct)">{{ pct(h.priceChange24hPct, { signed: true }) }} 24h</span>
               <a :href="solscan('token', h.mint)" target="_blank" rel="noopener" class="num text-xs text-faint hover:underline">{{ h.mint }}</a>
             </p>
           </div>

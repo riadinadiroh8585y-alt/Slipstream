@@ -26,8 +26,6 @@ const list = z
 
 const EnvSchema = z.object({
   APP_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(8788),
-  HOST: z.string().default('127.0.0.1'),
   ALLOWED_ORIGINS: list,
   TRUST_PROXY: flag(false),
   /** Public URL of the app (same origin as the API in production). */
@@ -52,8 +50,8 @@ const EnvSchema = z.object({
   JOBS_ENABLED: flag(true),
   GUARD_MIN_SELL_USD: z.coerce.number().min(0).default(2000),
   PAPER_STARTING_CASH_USD: z.coerce.number().min(100).default(10_000),
-  /** Public endpoints that cost CoinGecko calls, per IP per minute. */
-  SIM_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
+  /** Public data endpoints, per IP per minute. Upstream calls are capped separately (COINGECKO_RPM, cache). */
+  SIM_PER_MINUTE: z.coerce.number().int().min(1).max(5000).default(240),
 })
 
 export type Env = z.infer<typeof EnvSchema> & { allowedOrigins: string[]; publicOrigin: string }

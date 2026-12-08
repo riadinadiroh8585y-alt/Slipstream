@@ -91,7 +91,8 @@ Other commands:
 
 ```bash
 npm test             # unit + API tests, no API key needed (synthetic fixtures)
-npm run typecheck    # all packages + nuxt typecheck
+npm run typecheck    # all packages, the Nuxt app, scripts and tests
+npm run e2e:paper    # with the server running: sign in with a throwaway key, paper buy, events, exit (real data, paper money)
 npm run probe -- <mint>   # fetch the real CoinGecko responses for a token (written to data/probe, git-ignored)
 npm run build && npm start # production build (.output/) served by Nitro
 ```

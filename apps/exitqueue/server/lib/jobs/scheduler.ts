@@ -19,9 +19,12 @@ export async function runJob(deps: Deps, job: Job): Promise<void> {
     await db.insert(t.jobRuns).values({ job: job.name, startedAt, finishedAt: new Date().toISOString(), ok: true, statsJson: JSON.stringify(stats) })
     log('job_done', { job: job.name, ...stats })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    await db.insert(t.jobRuns).values({ job: job.name, startedAt, finishedAt: new Date().toISOString(), ok: false, error: message.slice(0, 500) })
     logError('job_failed', error, { job: job.name })
+    const message = error instanceof Error ? error.message : String(error)
+    await db
+      .insert(t.jobRuns)
+      .values({ job: job.name, startedAt, finishedAt: new Date().toISOString(), ok: false, error: message.slice(0, 500) })
+      .catch((err: unknown) => logError('job_run_record_failed', err, { job: job.name }))
   }
 }
 
@@ -45,8 +48,9 @@ export class Scheduler {
       this.tasks.push(task)
     }
     log('jobs_started', { jobs: this.jobs.filter((j) => j.ready).map((j) => j.name) })
-    // Catch up right away instead of waiting for the first tick (jobs pick up whatever is due).
-    for (const job of this.jobs.filter((j) => j.ready)) void this.trigger(job.name)
+    // Catch up right away instead of waiting for the first tick, but only for the frequent
+    // (seconds-level) jobs: the hourly accuracy sampler should not run on every restart or reload.
+    for (const job of this.jobs.filter((j) => j.ready && j.schedule.trim().split(/s+/).length === 6)) void this.trigger(job.name)
   }
 
   /** Runs a job now unless it is already running. */

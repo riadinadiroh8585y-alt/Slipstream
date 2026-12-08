@@ -13,7 +13,7 @@ import { useApi } from '~/composables/useApi.ts'
 import { useSession } from '~/composables/useSession.ts'
 import { signAndSubmit, type ActionResult } from '~/utils/swap.ts'
 
-definePageMeta({ title: 'Build a plan', middleware: 'wallet' })
+definePageMeta({ title: 'Build a plan', walletOnly: true })
 
 const route = useRoute()
 const router = useRouter()

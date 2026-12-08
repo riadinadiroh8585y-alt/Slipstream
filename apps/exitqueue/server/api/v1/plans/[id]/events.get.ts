@@ -17,14 +17,16 @@ export default defineEventHandler(async (event) => {
   }
   const deps = useDeps()
   const stream = createEventStream(event)
-  const off = deps.events.subscribe(planId, (e) => void stream.push({ event: e.name, data: JSON.stringify(e.data) }))
+  // A push can reject once the client has gone; the close handler below cleans up.
+  const send = (name: string, data: unknown) => stream.push({ event: name, data: JSON.stringify(data) }).catch(() => {})
+  const off = deps.events.subscribe(planId, (e) => void send(e.name, e.data))
   // The heartbeat keeps proxies from closing an idle stream.
-  const heartbeat = setInterval(() => void stream.push({ event: 'ping', data: '{}' }), 25_000)
+  const heartbeat = setInterval(() => void send('ping', {}), 25_000)
   stream.onClosed(async () => {
     clearInterval(heartbeat)
     off()
     await stream.close()
   })
-  void stream.push({ event: 'hello', data: JSON.stringify({ planId }) })
+  void send('hello', { planId })
   return stream.send()
 })

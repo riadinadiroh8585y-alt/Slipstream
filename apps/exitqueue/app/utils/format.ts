@@ -65,3 +65,7 @@ export function scoreBand(score: number | null | undefined): { label: string; to
   if (score >= 40) return { label: 'Caution', tone: 'warning' }
   return { label: 'Hard exit', tone: 'critical' }
 }
+
+/** Text colour for a signed change: green up, red down, muted for flat or unknown (shown as 0.0%). */
+export const signClass = (value: number | null | undefined): string =>
+  value === null || value === undefined || Math.abs(value) < 0.05 ? 'text-muted' : value > 0 ? 'text-good-ink' : 'text-critical-ink'

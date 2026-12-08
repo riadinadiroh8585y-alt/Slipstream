@@ -1,4 +1,4 @@
-import { CoinGeckoError, type CoinGeckoClient, type Sourced } from '@eq/core'
+import { CoinGeckoError, ResultCache, type CoinGeckoClient, type Sourced } from '@eq/core'
 import type { Accuracy, LiquidityMap, SourceRef, TokenHeader } from '@eq/shared'
 import { exitScore, modelPools, type HolderInput, type Market, type ModelPool } from '@eq/sim'
 import { notFound, unavailable } from '../errors.ts'
@@ -28,12 +28,20 @@ const TTL = { token: 30_000, pools: 30_000, holders: 60_000, traders: 120_000, t
 
 const ref = (s: Sourced<unknown> | null): SourceRef[] => (s ? [{ endpoint: s.endpoint, fetchedAt: s.fetchedAt }] : [])
 
+/** Endpoints the key's plan refused (401/403), skipped for a while instead of retried on every load. */
+const restrictedUntil = new Map<string, number>()
+const RESTRICTED_RETRY_MS = 10 * 60_000
+
 /** Analyst-only endpoints degrade to null on lower plans instead of failing the whole page. */
-async function optional<T>(call: () => Promise<T | null>): Promise<T | null> {
+async function optional<T>(kind: string, call: () => Promise<T | null>): Promise<T | null> {
+  if ((restrictedUntil.get(kind) ?? 0) > Date.now()) return null
   try {
     return await call()
   } catch (err) {
-    if (err instanceof CoinGeckoError && err.isPlanRestricted) return null
+    if (err instanceof CoinGeckoError && err.isPlanRestricted) {
+      restrictedUntil.set(kind, Date.now() + RESTRICTED_RETRY_MS)
+      return null
+    }
     throw err
   }
 }
@@ -43,13 +51,35 @@ export function requireCoinGecko(cg: CoinGeckoClient | null): CoinGeckoClient {
   return cg
 }
 
-export async function loadMarket(cg: CoinGeckoClient, mint: string): Promise<TokenMarket> {
+/**
+ * One parsed snapshot per token for a few seconds: the token page's parallel requests, the
+ * simulator and the jobs all read the same numbers instead of re-parsing (and possibly straddling
+ * a TTL boundary between header and queue).
+ */
+const SNAPSHOT_TTL_MS = 15_000
+const snapshots = new WeakMap<CoinGeckoClient, ResultCache<TokenMarket>>()
+
+export function loadMarket(cg: CoinGeckoClient, mint: string): Promise<TokenMarket> {
+  let cache = snapshots.get(cg)
+  if (!cache) snapshots.set(cg, (cache = new ResultCache<TokenMarket>(500)))
+  return cache.get(mint, SNAPSHOT_TTL_MS, () => fetchMarket(cg, mint))
+}
+
+async function fetchMarket(cg: CoinGeckoClient, mint: string): Promise<TokenMarket> {
+  // Trades of the two deepest pools start as soon as the pool list arrives, while holders and
+  // traders are still loading.
+  const poolsCall = cg.getOrNull(`/onchain/networks/solana/tokens/${mint}/pools`, {}, TTL.pools)
+  const tradesCall = poolsCall.then((res) => {
+    const top = res ? parseTokenPools(res.data, mint).slice(0, 2) : []
+    return Promise.all(top.map((p) => cg.poolTrades(p.address, undefined, TTL.trades)))
+  })
+  tradesCall.catch(() => {}) // awaited below; avoids an unhandled rejection if an earlier call throws first
   const [tokenRes, infoRes, poolsRes, holdersRes, tradersRes] = await Promise.all([
     cg.getOrNull(`/onchain/networks/solana/tokens/${mint}`, {}, TTL.token),
     cg.tokenInfo(mint),
-    cg.getOrNull(`/onchain/networks/solana/tokens/${mint}/pools`, {}, TTL.pools),
-    optional(() => cg.getOrNull(`/onchain/networks/solana/tokens/${mint}/top_holders`, { holders: 40, include_pnl_details: true }, TTL.holders)),
-    optional(() => cg.getOrNull(`/onchain/networks/solana/tokens/${mint}/top_traders`, { traders: 'max', sort: 'realized_pnl_usd_desc', include_address_label: true }, TTL.traders)),
+    poolsCall,
+    optional('top_holders', () => cg.getOrNull(`/onchain/networks/solana/tokens/${mint}/top_holders`, { holders: 40, include_pnl_details: true }, TTL.holders)),
+    optional('top_traders', () => cg.getOrNull(`/onchain/networks/solana/tokens/${mint}/top_traders`, { traders: 'max', sort: 'realized_pnl_usd_desc', include_address_label: true }, TTL.traders)),
   ])
   const token = tokenRes ? parseToken(tokenRes.data) : null
   if (!token) throw notFound('CoinGecko has no Solana token with this address.')
@@ -58,7 +88,7 @@ export async function loadMarket(cg: CoinGeckoClient, mint: string): Promise<Tok
   const model = modelPools(pools)
 
   // Who sold in the last hour: trades of the two deepest pools (most of the volume).
-  const tradeRes = await Promise.all(pools.slice(0, 2).map((p) => cg.poolTrades(p.address, undefined, TTL.trades)))
+  const tradeRes = await tradesCall
   const seenTx = new Set<string>()
   const trades = tradeRes
     .flatMap((r) => (r ? parseTrades(r.data, mint) : []))

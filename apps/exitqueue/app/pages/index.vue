@@ -7,7 +7,7 @@ import Attribution from '~/components/Attribution.vue'
 import ExitScoreBadge from '~/components/ExitScoreBadge.vue'
 import PageState from '~/components/PageState.vue'
 import { useApi } from '~/composables/useApi.ts'
-import { pct, price, usd } from '~/utils/format.ts'
+import { pct, price, usd, signClass } from '~/utils/format.ts'
 import { parseMintInput } from '~/utils/parseMintInput.ts'
 
 definePageMeta({ title: '' })
@@ -82,7 +82,7 @@ const steps = [
                   <span class="ml-2 text-xs text-faint">{{ t.name }} · {{ t.dex }}</span>
                 </td>
                 <td class="num px-4 py-2.5 text-right">{{ price(t.priceUsd) }}</td>
-                <td class="num px-4 py-2.5 text-right" :class="(t.priceChange24hPct ?? 0) >= 0 ? 'text-good-ink' : 'text-critical-ink'">{{ pct(t.priceChange24hPct, { signed: true }) }}</td>
+                <td class="num px-4 py-2.5 text-right" :class="signClass(t.priceChange24hPct)">{{ pct(t.priceChange24hPct, { signed: true }) }}</td>
                 <td class="num px-4 py-2.5 text-right">{{ usd(t.liquidityUsd, { compact: true }) }}</td>
                 <td class="num px-4 py-2.5 text-right">{{ pct(t.buyImpact1kPct, { digits: 2 }) }}</td>
                 <td class="px-4 py-2.5">

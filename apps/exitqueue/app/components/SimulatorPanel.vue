@@ -31,12 +31,17 @@ const scenarioText: Record<Scenario, string> = { calm: 'Calm', insiders: 'Inside
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let seq = 0
+let inflight: AbortController | null = null
 async function run() {
   const mine = ++seq
+  // A newer slider value supersedes the request still running: cancel it.
+  inflight?.abort()
+  const controller = (inflight = new AbortController())
   running.value = true
   try {
     const r = await api<SimResult>('/simulate', {
       method: 'POST',
+      signal: controller.signal,
       body: { mint: props.mint, sizeUsd: sizeUsd.value, stopPct: stopPct.value, scenario: scenario.value, maxLossPct: maxLossPct.value },
     })
     if (mine !== seq) return
@@ -46,14 +51,20 @@ async function run() {
   } catch (err) {
     if (mine === seq) error.value = err instanceof ApiRequestError ? err : new ApiRequestError(String(err), 0)
   } finally {
-    if (mine === seq) running.value = false
+    if (mine === seq) {
+      running.value = false
+      inflight = null
+    }
   }
 }
 watch([sizeUsd, stopPct, maxLossPct, scenario], () => {
   clearTimeout(timer)
   timer = setTimeout(run, 350)
 }, { immediate: true })
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  inflight?.abort()
+})
 
 const gap = computed(() => (result.value ? result.value.realistic.lossPct - result.value.naive.lossPct : 0))
 const jup = computed(() => result.value?.jupiterCheck ?? null)

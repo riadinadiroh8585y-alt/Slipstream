@@ -51,16 +51,19 @@ export const SimBody = z.object({
 /** Same buy through Jupiter (all routes, live): an independent check of our entry model. */
 export async function jupiterCheck(deps: Deps, m: TokenMarket, sizeUsd: number, modelTokens: number): Promise<JupiterCheck | null> {
   if (!deps.jupiter || m.token.decimals === null) return null
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const quote = await Promise.race([
       deps.jupiter.quote(USDC_MINT, m.mint, toBaseUnits(sizeUsd, USDC_DECIMALS)),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 5_000)),
+      new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('timeout')), 5_000))),
     ])
     const quotedTokens = Number(quote.outAmount) / 10 ** m.token.decimals
     if (!(quotedTokens > 0)) return null
     return { quotedTokens, modelTokens, diffPct: (modelTokens / quotedTokens - 1) * 100, router: quote.router, inputMint: USDC_MINT }
   } catch {
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 

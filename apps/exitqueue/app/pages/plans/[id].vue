@@ -13,7 +13,7 @@ import { signAndSubmit, type ActionResult } from '~/utils/swap.ts'
 import { useApi } from '~/composables/useApi.ts'
 import { useSse } from '~/composables/useSse.ts'
 
-definePageMeta({ title: 'Plan', middleware: 'wallet' })
+definePageMeta({ title: 'Plan', walletOnly: true })
 
 const route = useRoute()
 const id = String(route.params.id)
@@ -42,8 +42,9 @@ const timeline = computed<TimelineItem[]>(() => {
   const fills: TimelineItem[] = (p.value?.orders ?? [])
     .filter((o) => o.status === 'filled' && o.filledAt)
     .map((o) => ({ id: o.id, at: o.filledAt!, title: `${o.kind === 'entry' ? 'Bought' : o.kind === 'tp' ? 'Took profit' : o.kind === 'sl' ? 'Stop filled' : 'Exited'} at ${price(o.filledPriceUsd)}`, detail: o.note ?? undefined, tx: o.tx }))
-  const seen = new Set(fromDb.map((e) => e.id))
-  return [...live.value.filter((e) => !seen.has(e.id)), ...fromDb, ...fills].sort((a, b) => b.at.localeCompare(a.at))
+  // A live insider alert is also stored (same trade tx): once reloaded, show the stored one only.
+  const storedTx = new Set(fromDb.map((e) => e.tx).filter(Boolean))
+  return [...live.value.filter((e) => !e.tx || !storedTx.has(e.tx)), ...fromDb, ...fills].sort((a, b) => b.at.localeCompare(a.at))
 })
 
 let n = 0
@@ -59,6 +60,7 @@ useSse(`/api/v1/plans/${id}/events`, {
       tx: d.tx ?? null,
       alert: true,
     })
+    if (live.value.length > 50) live.value.length = 50
     void plan.reload()
   },
   'order.filled': () => void plan.reload(),

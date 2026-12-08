@@ -1,6 +1,7 @@
 /**
  * In-memory result cache: TTL + LRU eviction, and identical requests that arrive while one is
- * already running share that run. Failures are never cached.
+ * already running share that run. Failures are never cached; with `staleOnError`, a failed refresh
+ * returns the last good value (up to `maxStaleMs` old) instead of throwing.
  *
  * Adapted from the author's earlier project larp-checker (api/src/cache.ts).
  */
@@ -11,6 +12,7 @@ export class ResultCache<T> {
   constructor(
     private readonly maxEntries = 2_000,
     private readonly now: () => number = Date.now,
+    private readonly stale: { staleOnError: (err: unknown) => boolean; maxStaleMs: number } | null = null,
   ) {}
 
   /** Returns the cached value when it is younger than `ttlMs`, otherwise runs `produce`. */
@@ -23,7 +25,13 @@ export class ResultCache<T> {
 
     const run = produce().finally(() => this.running.delete(key))
     this.running.set(key, run)
-    const value = await run
+    let value: T
+    try {
+      value = await run
+    } catch (err) {
+      if (hit && this.stale && this.now() - hit.at < this.stale.maxStaleMs && this.stale.staleOnError(err)) return hit.value
+      throw err
+    }
     if (ttlMs > 0) {
       this.done.delete(key)
       this.done.set(key, { at: this.now(), value })
