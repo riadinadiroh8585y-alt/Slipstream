@@ -99,12 +99,14 @@ const fmtTick = (v: number) => (v >= 1000 ? `$${v / 1000}K` : `$${v}`)
     </div>
     <details class="mt-1 text-xs text-muted">
       <summary class="cursor-pointer">Table view</summary>
-      <table class="num mt-2 w-full">
-        <thead><tr class="text-left text-faint"><th class="font-normal">Size</th><th class="text-right font-normal">Naive</th><th class="text-right font-normal">Realistic</th></tr></thead>
-        <tbody>
-          <tr v-for="p in curve" :key="p.sizeUsd"><td>{{ usd(p.sizeUsd) }}</td><td class="text-right">{{ loss(p.naiveLossPct) }}</td><td class="text-right">{{ loss(p.realisticLossPct) }}</td></tr>
-        </tbody>
-      </table>
+      <div class="overflow-x-auto">
+        <table class="num mt-2 w-full">
+          <thead><tr class="text-left text-faint"><th class="font-normal">Size</th><th class="text-right font-normal">Naive</th><th class="text-right font-normal">Realistic</th></tr></thead>
+          <tbody>
+            <tr v-for="p in curve" :key="p.sizeUsd"><td>{{ usd(p.sizeUsd) }}</td><td class="text-right">{{ loss(p.naiveLossPct) }}</td><td class="text-right">{{ loss(p.realisticLossPct) }}</td></tr>
+          </tbody>
+        </table>
+      </div>
     </details>
   </figure>
 </template>

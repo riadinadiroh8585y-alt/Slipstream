@@ -1,4 +1,4 @@
-import { CoinGeckoError, ResultCache, type CoinGeckoClient, type Sourced } from '@eq/core'
+import { CoinGeckoError, type CoinGeckoClient, type Sourced } from '@eq/core'
 import type { Accuracy, LiquidityMap, SourceRef, TokenHeader } from '@eq/shared'
 import { exitScore, modelPools, type HolderInput, type Market, type ModelPool } from '@eq/sim'
 import { notFound, unavailable } from '../errors.ts'
@@ -52,17 +52,49 @@ export function requireCoinGecko(cg: CoinGeckoClient | null): CoinGeckoClient {
 }
 
 /**
- * One parsed snapshot per token for a few seconds: the token page's parallel requests, the
- * simulator and the jobs all read the same numbers instead of re-parsing (and possibly straddling
- * a TTL boundary between header and queue).
+ * One parsed snapshot per token, shared by the token page's parallel requests, the simulator and
+ * the jobs (so header and queue never straddle a refresh).
+ * - Younger than FRESH_MS: served as is.
+ * - Younger than STALE_MS: served at once while a refresh runs in the background
+ *   (stale-while-revalidate), so a recently seen token never waits on CoinGecko.
+ * - Older, or never loaded: the caller waits for the refresh.
  */
-const SNAPSHOT_TTL_MS = 15_000
-const snapshots = new WeakMap<CoinGeckoClient, ResultCache<TokenMarket>>()
+const FRESH_MS = 15_000
+const STALE_MS = 120_000
+const MAX_SNAPSHOTS = 500
+
+interface Snapshots {
+  done: Map<string, { at: number; value: TokenMarket }>
+  running: Map<string, Promise<TokenMarket>>
+}
+const snapshots = new WeakMap<CoinGeckoClient, Snapshots>()
 
 export function loadMarket(cg: CoinGeckoClient, mint: string): Promise<TokenMarket> {
-  let cache = snapshots.get(cg)
-  if (!cache) snapshots.set(cg, (cache = new ResultCache<TokenMarket>(500)))
-  return cache.get(mint, SNAPSHOT_TTL_MS, () => fetchMarket(cg, mint))
+  let store = snapshots.get(cg)
+  if (!store) snapshots.set(cg, (store = { done: new Map(), running: new Map() }))
+  const { done, running } = store
+  const refresh = (): Promise<TokenMarket> => {
+    const pending = running.get(mint)
+    if (pending) return pending
+    const run = fetchMarket(cg, mint)
+      .then((value) => {
+        done.delete(mint)
+        done.set(mint, { at: Date.now(), value })
+        while (done.size > MAX_SNAPSHOTS) done.delete(done.keys().next().value!)
+        return value
+      })
+      .finally(() => running.delete(mint))
+    running.set(mint, run)
+    return run
+  }
+  const hit = done.get(mint)
+  const age = hit ? Date.now() - hit.at : Infinity
+  if (hit && age < FRESH_MS) return Promise.resolve(hit.value)
+  if (hit && age < STALE_MS) {
+    refresh().catch(() => {}) // a failed background refresh keeps the last snapshot
+    return Promise.resolve(hit.value)
+  }
+  return refresh()
 }
 
 async function fetchMarket(cg: CoinGeckoClient, mint: string): Promise<TokenMarket> {

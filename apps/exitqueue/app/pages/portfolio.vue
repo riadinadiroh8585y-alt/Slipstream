@@ -31,20 +31,22 @@ const statusText = { draft: 'Draft', active: 'Active', closed: 'Closed', cancell
       <section class="card mt-4">
         <h2 class="font-semibold">Open positions</h2>
         <p v-if="!d.positions.length" class="mt-2 text-sm text-muted">No open positions. <NuxtLink to="/" class="underline">Find a token</NuxtLink> and build a plan.</p>
-        <table v-else class="mt-2 w-full text-sm">
-          <thead class="text-left text-xs text-faint">
-            <tr><th class="py-1 font-normal">Token</th><th class="py-1 text-right font-normal">Avg price</th><th class="py-1 text-right font-normal">Mark</th><th class="py-1 text-right font-normal">Value</th><th class="py-1 text-right font-normal">PnL</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="p in d.positions" :key="p.planId" class="border-t border-rule">
-              <td class="py-1.5"><NuxtLink :to="`/plans/${p.planId}`" class="font-semibold hover:underline">{{ p.symbol }}</NuxtLink></td>
-              <td class="num py-1.5 text-right">{{ price(p.avgPriceUsd) }}</td>
-              <td class="num py-1.5 text-right">{{ price(p.markPriceUsd) }}</td>
-              <td class="num py-1.5 text-right">{{ usd(p.valueUsd) }}</td>
-              <td class="num py-1.5 text-right" :class="signClass(p.pnlPct)">{{ pct(p.pnlPct, { signed: true }) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div v-else class="overflow-x-auto">
+          <table class="mt-2 w-full text-sm">
+            <thead class="text-left text-xs text-faint">
+              <tr><th class="py-1 font-normal">Token</th><th class="py-1 text-right font-normal">Avg price</th><th class="py-1 text-right font-normal">Mark</th><th class="py-1 text-right font-normal">Value</th><th class="py-1 text-right font-normal">PnL</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in d.positions" :key="p.planId" class="border-t border-rule">
+                <td class="py-1.5"><NuxtLink :to="`/plans/${p.planId}`" class="font-semibold hover:underline">{{ p.symbol }}</NuxtLink></td>
+                <td class="num py-1.5 text-right">{{ price(p.avgPriceUsd) }}</td>
+                <td class="num py-1.5 text-right">{{ price(p.markPriceUsd) }}</td>
+                <td class="num py-1.5 text-right">{{ usd(p.valueUsd) }}</td>
+                <td class="num py-1.5 text-right" :class="signClass(p.pnlPct)">{{ pct(p.pnlPct, { signed: true }) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section class="card mt-4">

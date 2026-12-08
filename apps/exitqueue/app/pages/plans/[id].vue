@@ -126,7 +126,7 @@ async function tighten() {
       </section>
 
       <div class="mt-4 grid gap-4 lg:grid-cols-5">
-        <section class="card lg:col-span-3">
+        <section class="card min-w-0 lg:col-span-3">
           <h2 class="font-semibold">Orders</h2>
           <div class="mt-2"><OrdersTable :orders="p.orders" /></div>
           <p v-if="p.mode === 'live'" class="mt-3 text-xs text-faint">Live stops and take-profits are watched by ExitQueue, not resting on-chain orders: when one triggers you get an alert here and sign the exit.</p>
@@ -138,7 +138,7 @@ async function tighten() {
             <button class="btn" type="submit" :disabled="!newStop || busy !== ''">Tighten stop</button>
           </form>
         </section>
-        <section class="card lg:col-span-2">
+        <section class="card min-w-0 lg:col-span-2">
           <h2 class="font-semibold">Guard</h2>
           <p class="mt-1 text-xs text-faint">
             Watches this token's pools for sells by top holders in profit. On an alert, paper stops tighten to 10% below the price automatically.

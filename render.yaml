@@ -1,0 +1,37 @@
+# Render Blueprint: one free web service built from the repository's Dockerfile.
+# Free tier: $0, 750 instance-hours a month (one service around the clock). The service sleeps
+# after 15 minutes without traffic; a free uptime ping on /api/v1/health every 10 minutes keeps it
+# (and its background jobs) awake. See README → "Free deploy".
+services:
+  - type: web
+    name: exitqueue
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health/ready
+    autoDeploy: true
+    envVars:
+      # Secrets and per-deploy values: entered in the Render dashboard, never committed.
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      - key: COINGECKO_PLAN
+        value: pro
+      - key: COINGECKO_RPM
+        value: "100"
+      - key: APP_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: JOBS_ENABLED
+        value: "true"
+      - key: WARM_TRENDING
+        value: "true"

@@ -125,10 +125,10 @@ async function activate() {
             <button class="text-xs underline" :disabled="tp.length >= 4" @click="addLevel">Add level</button>
           </div>
           <div v-for="(level, i) in tp" :key="i" class="mt-2 flex items-center gap-2 text-sm">
-            <span class="w-14 text-faint">TP {{ i + 1 }}</span>
-            <input v-model.number="level.multiple" type="number" min="1.05" step="0.1" class="input num w-24" aria-label="Price multiple" />
-            <span class="text-muted">× entry, sell</span>
-            <input v-model.number="level.sellPct" type="number" min="1" max="100" class="input num w-20" aria-label="Percent to sell" />
+            <span class="w-10 shrink-0 text-faint sm:w-14">TP {{ i + 1 }}</span>
+            <input v-model.number="level.multiple" type="number" min="1.05" step="0.1" class="input num w-20 min-w-0 sm:w-24" aria-label="Price multiple" />
+            <span class="shrink-0 whitespace-nowrap text-muted">×<span class="hidden sm:inline"> entry,</span> sell</span>
+            <input v-model.number="level.sellPct" type="number" min="1" max="100" class="input num w-16 min-w-0 sm:w-20" aria-label="Percent to sell" />
             <span class="text-muted">%</span>
             <button class="ml-auto text-muted hover:text-ink" aria-label="Remove level" @click="tp.splice(i, 1)">✕</button>
           </div>

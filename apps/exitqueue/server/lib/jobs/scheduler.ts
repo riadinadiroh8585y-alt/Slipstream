@@ -15,7 +15,7 @@ export async function runJob(deps: Deps, job: Job): Promise<void> {
   const startedAt = new Date().toISOString()
   try {
     const stats = await job.run(deps)
-    if (stats.plans === 0 || stats.skipped) return
+    if (stats.plans === 0 || stats.skipped || job.quiet) return
     await db.insert(t.jobRuns).values({ job: job.name, startedAt, finishedAt: new Date().toISOString(), ok: true, statsJson: JSON.stringify(stats) })
     log('job_done', { job: job.name, ...stats })
   } catch (error) {

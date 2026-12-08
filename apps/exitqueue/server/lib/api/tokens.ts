@@ -128,8 +128,18 @@ export async function simulateRequest(deps: Deps, req: SimRequestBody): Promise<
   const m = await marketOf(deps, req.mint)
   if (m.model.length === 0) throw badRequest('This token has no pool deep enough to simulate.', 'no_liquidity')
   const result = simulate(m, req)
-  return { ...result, jupiterCheck: await jupiterCheck(deps, m, req.sizeUsd, result.entry.tokens) }
+  // Jupiter sometimes takes seconds to route a new amount. The simulation doesn't wait for it: after
+  // JUPITER_WAIT_MS the result goes out without the cross-check, the quote keeps loading (it is
+  // cached per amount), and the client asks again to pick it up.
+  const check = jupiterCheck(deps, m, req.sizeUsd, result.entry.tokens)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const early = await Promise.race([check, new Promise<'pending'>((r) => (timer = setTimeout(() => r('pending'), JUPITER_WAIT_MS)))])
+  clearTimeout(timer)
+  if (early === 'pending') return { ...result, jupiterCheck: null, jupiterPending: true }
+  return { ...result, jupiterCheck: early }
 }
+
+const JUPITER_WAIT_MS = 1_200
 
 export async function trending(deps: Deps) {
   const cg = requireCoinGecko(deps.coingecko)

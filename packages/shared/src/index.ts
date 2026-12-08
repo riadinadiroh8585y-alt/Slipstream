@@ -152,6 +152,8 @@ export interface SimResult {
   curve: LossPoint[]
   byScenario: { scenario: Scenario; realisticLossPct: number }[]
   jupiterCheck: JupiterCheck | null
+  /** True when Jupiter had not answered yet: the quote keeps loading server-side; ask again shortly. */
+  jupiterPending?: boolean
   accuracy: Accuracy
   assumptions: string[]
   computedAt: string

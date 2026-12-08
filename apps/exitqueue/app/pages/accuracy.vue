@@ -52,7 +52,7 @@ const hover = ref<AccuracyPoint | null>(null)
           <StatTile label="Updated" :value="ago(r.updatedAt)" />
         </section>
         <div class="mt-4 grid gap-4 lg:grid-cols-5">
-          <section class="card lg:col-span-3">
+          <section class="card min-w-0 lg:col-span-3">
             <h2 class="font-semibold">Predicted vs actual price impact</h2>
             <p class="text-xs text-faint">Dots on the diagonal are perfect predictions. Above it, the real impact was bigger than predicted.</p>
             <div class="relative mx-auto mt-2 max-w-md">
@@ -85,18 +85,20 @@ const hover = ref<AccuracyPoint | null>(null)
               </div>
             </div>
           </section>
-          <section class="card lg:col-span-2">
+          <section class="card min-w-0 lg:col-span-2">
             <h2 class="font-semibold">By DEX</h2>
-            <table class="mt-2 w-full text-sm">
-              <thead class="text-left text-xs text-faint"><tr><th class="py-1 font-normal">DEX</th><th class="py-1 text-right font-normal">Samples</th><th class="py-1 text-right font-normal">Mean abs. error</th></tr></thead>
-              <tbody>
-                <tr v-for="d in r.byDex" :key="d.dex" class="border-t border-rule">
-                  <td class="py-1.5">{{ d.dex }}</td>
-                  <td class="num py-1.5 text-right">{{ d.samples }}</td>
-                  <td class="num py-1.5 text-right">{{ d.meanAbsErrPct.toFixed(2) }} pts</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="overflow-x-auto">
+              <table class="mt-2 w-full text-sm">
+                <thead class="text-left text-xs text-faint"><tr><th class="py-1 font-normal">DEX</th><th class="py-1 text-right font-normal">Samples</th><th class="py-1 text-right font-normal">Mean abs. error</th></tr></thead>
+                <tbody>
+                  <tr v-for="d in r.byDex" :key="d.dex" class="border-t border-rule">
+                    <td class="py-1.5">{{ d.dex }}</td>
+                    <td class="num py-1.5 text-right">{{ d.samples }}</td>
+                    <td class="num py-1.5 text-right">{{ d.meanAbsErrPct.toFixed(2) }} pts</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <p class="mt-3 text-xs text-faint">Concentrated-liquidity pools (DLMM, CLMM, Orca) are approximated as constant-product with 60% usable depth, so expect larger errors there.</p>
           </section>
         </div>

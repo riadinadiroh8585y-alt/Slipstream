@@ -40,11 +40,13 @@ const endpoints = [
         <section class="card">
           <h2 class="font-semibold">2. The exit queue</h2>
           <p class="mt-1 text-muted">Each top holder gets a sell probability q = sigmoid(z), with z a weighted sum of:</p>
-          <table class="num mt-2 w-full">
-            <tbody>
-              <tr v-for="(v, k) in m.data.value.weights" :key="k" class="border-t border-rule"><td class="py-1">{{ k }}</td><td class="py-1 text-right">{{ v }}</td></tr>
-            </tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="num mt-2 w-full">
+              <tbody>
+                <tr v-for="(v, k) in m.data.value.weights" :key="k" class="border-t border-rule"><td class="py-1">{{ k }}</td><td class="py-1 text-right">{{ v }}</td></tr>
+              </tbody>
+            </table>
+          </div>
           <p class="mt-2 text-muted">Holders with q ≥ 0.5 sell before your stop. Pool and program accounts (label "LP") are excluded. Weights version <span class="num text-ink">{{ m.data.value.weightsVersion }}</span>.</p>
         </section>
         <section class="card">
@@ -84,14 +86,16 @@ const endpoints = [
         </section>
         <section class="card">
           <h2 class="font-semibold">Data sources</h2>
-          <table class="mt-2 w-full">
-            <tbody>
-              <tr v-for="[path, use] in endpoints" :key="path" class="border-t border-rule align-top">
-                <td class="num py-1.5 pr-3 text-xs">{{ path }}</td>
-                <td class="py-1.5 text-muted">{{ use }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="mt-2 w-full">
+              <tbody>
+                <tr v-for="[path, use] in endpoints" :key="path" class="border-t border-rule align-top">
+                  <td class="num py-1.5 pr-3 text-xs [overflow-wrap:anywhere]">{{ path }}</td>
+                  <td class="py-1.5 text-muted">{{ use }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <p class="mt-2 text-muted">Live swaps and the cross-check quote use Jupiter Swap v2 (<span class="num">/swap/v2/order</span>, <span class="num">/swap/v2/execute</span>).</p>
           <Attribution compact />
         </section>

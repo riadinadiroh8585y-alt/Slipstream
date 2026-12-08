@@ -107,6 +107,27 @@ docker run -p 8788:8788 --env-file .env -e PUBLIC_URL=https://your.domain exitqu
 Use a Turso database (`DATABASE_URL=libsql://…`, `DATABASE_AUTH_TOKEN`) or mount a volume on `/app/data`.
 Migrations run at start.
 
+### Free deploy ($0: Render + Turso + an uptime ping)
+
+Every piece runs on a free tier. CoinGecko uses the hackathon's free Analyst key. A free Demo key also
+works, but holder PnL is then unavailable and the queue is marked "reduced". Jupiter is keyless.
+
+1. **Database:** create a free [Turso](https://turso.tech) database and a token:
+   `turso db create exitqueue`, `turso db show exitqueue --url`, `turso db tokens create exitqueue`.
+2. **Host:** push this repository to GitHub, then in [Render](https://render.com) choose
+   **New → Blueprint** and pick the repository. `render.yaml` creates one free Docker web service.
+3. **Secrets:** in the Render dashboard set
+   - `COINGECKO_API_KEY`
+   - `DATABASE_URL` (the `libsql://…` URL)
+   - `DATABASE_AUTH_TOKEN`
+   - `PUBLIC_URL` (the `https://….onrender.com` URL)
+4. **Keep it awake:** free Render services sleep after 15 minutes without traffic, which also pauses
+   the background jobs. Add a free monitor on [cron-job.org](https://cron-job.org) or UptimeRobot that
+   requests `https://….onrender.com/api/v1/health` every 10 minutes.
+5. **Check:**
+   - `/api/v1/health/ready` returns `{"ok":true,"db":true}`.
+   - `BASE_URL=https://….onrender.com npm run e2e:paper` passes. It uses paper money only.
+
 ## Architecture
 
 One **Nuxt 4** app: the browser side is a Vue SPA, and the API runs as Nitro server routes in the same process.

@@ -48,6 +48,12 @@ async function run() {
     result.value = r
     error.value = null
     emit('result', r)
+    // The Jupiter quote is still loading on the server: fetch the cached result once it is ready.
+    if (r.jupiterPending && jupiterRetries < 3) {
+      jupiterRetries++
+      clearTimeout(timer)
+      timer = setTimeout(run, 1_500)
+    }
   } catch (err) {
     if (mine === seq) error.value = err instanceof ApiRequestError ? err : new ApiRequestError(String(err), 0)
   } finally {
@@ -57,7 +63,9 @@ async function run() {
     }
   }
 }
+let jupiterRetries = 0
 watch([sizeUsd, stopPct, maxLossPct, scenario], () => {
+  jupiterRetries = 0
   clearTimeout(timer)
   timer = setTimeout(run, 350)
 }, { immediate: true })
@@ -156,6 +164,10 @@ const jup = computed(() => result.value?.jupiterCheck ?? null)
       <div class="mt-5"><LossCurve :curve="result.curve" :size-usd="result.sizeUsd" :max-loss-pct="result.maxLossPct" /></div>
 
       <!-- Jupiter cross-check -->
+      <p v-if="!jup && result.jupiterPending" class="mt-4 rounded-lg border border-rule p-3 text-sm text-muted">
+        <span class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-muted border-t-transparent align-middle"></span>
+        <span class="ml-2 align-middle">Checking the entry against a live Jupiter quote…</span>
+      </p>
       <div v-if="jup" class="mt-4 rounded-lg border border-rule p-3 text-sm">
         <p class="font-semibold">Jupiter cross-check</p>
         <p class="mt-1 text-muted">

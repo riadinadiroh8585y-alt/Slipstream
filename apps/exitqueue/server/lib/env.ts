@@ -48,6 +48,8 @@ const EnvSchema = z.object({
 
   /** Background jobs: guard, paper fills, accuracy sampling. They only call CoinGecko when there is work. */
   JOBS_ENABLED: flag(true),
+  /** Keep the top 3 trending tokens cached (about 19 CoinGecko calls per minute). */
+  WARM_TRENDING: flag(true),
   GUARD_MIN_SELL_USD: z.coerce.number().min(0).default(2000),
   PAPER_STARTING_CASH_USD: z.coerce.number().min(100).default(10_000),
   /** Public data endpoints, per IP per minute. Upstream calls are capped separately (COINGECKO_RPM, cache). */
