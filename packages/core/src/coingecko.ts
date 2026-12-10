@@ -319,8 +319,3 @@ export function normalizePool(resource: any): PoolSnapshot {
     createdAt: a.pool_created_at,
   }
 }
-
-/** Extracts gt_score (0–100) from a token info response, or null if absent. */
-export function extractGtScore(tokenInfoBody: any): number | null {
-  return num(tokenInfoBody?.data?.attributes?.gt_score)
-}

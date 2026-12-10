@@ -25,20 +25,3 @@ export const solscan = {
 export const geckoterminal = {
   pool: (pool: string) => `https://www.geckoterminal.com/solana/pools/${pool}`,
 }
-
-/** pump.fun program; each token's bonding curve is a PDA of ["bonding-curve", mint]. */
-export const PUMP_FUN_PROGRAM = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'
-
-/**
- * Address of a pump.fun token's bonding curve, which is the token's first pool (its launch).
- * GeckoTerminal indexes it as a `pump-fun` pool, so its creation time is the launch time even
- * after the token has graduated to PumpSwap.
- */
-export async function pumpFunBondingCurve(mint: string): Promise<string> {
-  const { address, getAddressEncoder, getProgramDerivedAddress } = await import('@solana/kit')
-  const [pda] = await getProgramDerivedAddress({
-    programAddress: address(PUMP_FUN_PROGRAM),
-    seeds: ['bonding-curve', getAddressEncoder().encode(address(mint))],
-  })
-  return pda
-}
