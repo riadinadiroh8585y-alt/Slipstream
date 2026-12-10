@@ -128,6 +128,29 @@ works, but holder PnL is then unavailable and the queue is marked "reduced". Jup
    - `/api/v1/health/ready` returns `{"ok":true,"db":true}`.
    - `BASE_URL=https://….onrender.com npm run e2e:paper` passes. It uses paper money only.
 
+### VPS deploy (systemd + nginx)
+
+The live demo runs on a small Ubuntu VPS shared with other projects, so Slipstream keeps to its own
+folder, user and port. Templates live in [`deploy/vps`](deploy/vps).
+
+| Piece | Location |
+|---|---|
+| App folder | `/opt/slipstream/{config,releases,shared/data}`, owned by the system user `slipstream` |
+| Settings | `/opt/slipstream/config/slipstream.env` (`root:slipstream`, mode 640), from `slipstream.env.example` |
+| Service | `slipstream.service`: Node on `127.0.0.1:8795`, 300 MB memory cap, read-only system |
+| Web | nginx site + `snippets/slipstream-site.conf`, Let's Encrypt via the `/var/www/letsencrypt` webroot |
+
+One-time setup:
+1. `useradd --system --no-create-home --shell /usr/sbin/nologin slipstream` and create the folders above.
+2. Write the env file, install the unit, then `systemctl enable slipstream`.
+3. Install an HTTP-only site, issue the certificate with `certbot certonly --webroot`, then install
+   `nginx-site.conf` and `nginx-snippet.conf`, run `nginx -t` and reload.
+
+Each release: `SSH_TARGET=ubuntu@<vps> SSH_KEY=<key> deploy/vps/deploy.sh`. It builds locally, uploads
+`.output` and `drizzle` into `releases/<timestamp>`, switches `current`, restarts the service, waits for
+`/api/v1/health/ready` and keeps the last three releases. The SQLite database lives in `shared/data`, so
+releases never touch it.
+
 ## Architecture
 
 One **Nuxt 4** app: the browser side is a Vue SPA, and the API runs as Nitro server routes in the same process.

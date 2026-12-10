@@ -1,0 +1,26 @@
+# /etc/systemd/system/slipstream.service
+[Unit]
+Description=Slipstream: Solana exit simulator (site, API and jobs, 127.0.0.1:8795)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=slipstream
+Group=slipstream
+WorkingDirectory=/opt/slipstream/current
+EnvironmentFile=/opt/slipstream/config/slipstream.env
+Environment=TZ=UTC NODE_ENV=production
+ExecStart=/usr/bin/node .output/server/index.mjs
+Restart=always
+RestartSec=5
+MemoryMax=300M
+CPUQuota=60%
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/slipstream/shared/data
+
+[Install]
+WantedBy=multi-user.target
