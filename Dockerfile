@@ -1,5 +1,5 @@
 # One image, one process: the Nuxt server (Nitro) serves the API under /api/v1 and the built SPA.
-# Build from the repository root: docker build -t exitqueue .
+# Build from the repository root: docker build -t slipstream .
 # Adapted from the author's earlier project Who Got Paid.
 FROM node:22-slim AS build
 
@@ -8,18 +8,18 @@ COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/package.json
 COPY packages/shared/package.json packages/shared/package.json
 COPY packages/sim/package.json packages/sim/package.json
-COPY apps/exitqueue/package.json apps/exitqueue/package.json
+COPY apps/slipstream/package.json apps/slipstream/package.json
 RUN npm ci --ignore-scripts
 
 COPY tsconfig.base.json ./
 COPY packages ./packages
-COPY apps/exitqueue ./apps/exitqueue
-RUN npm run build -w @eq/app
+COPY apps/slipstream ./apps/slipstream
+RUN npm run build -w @slipstream/app
 
 FROM node:22-slim
 WORKDIR /app
-COPY --from=build /app/apps/exitqueue/.output ./.output
-COPY --from=build /app/apps/exitqueue/drizzle ./drizzle
+COPY --from=build /app/apps/slipstream/.output ./.output
+COPY --from=build /app/apps/slipstream/drizzle ./drizzle
 
 ENV NODE_ENV=production \
     APP_ENV=production \
@@ -28,7 +28,7 @@ ENV NODE_ENV=production \
     TRUST_PROXY=true \
     COOKIE_SECURE=true \
     MIGRATIONS_DIR=/app/drizzle \
-    DATABASE_URL=file:/app/data/exitqueue.db
+    DATABASE_URL=file:/app/data/slipstream.db
 
 RUN mkdir -p /app/data && chown node:node /app/data
 USER node

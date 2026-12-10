@@ -1,16 +1,16 @@
-# ExitQueue — The Lore
+# Slipstream — The Lore
 
 > **Know your exit before you enter.**
 
-Brand lore, voice and identity for ExitQueue, built for the CoinGecko × Superteam *Long Tail* hackathon (Trading & Financial Markets).
+Brand lore, voice and identity for Slipstream, built for the CoinGecko × Superteam *Long Tail* hackathon (Trading & Financial Markets).
 
 ---
 
 ## 1. The One Line
 
-**ExitQueue shows you the line you'll be standing in when you try to sell, before you buy.**
+**Slipstream shows you the line you'll be standing in when you try to sell, before you buy.**
 
-Every token has a door. On the long tail of Solana that door is narrow, and there is always a crowd behind it. ExitQueue counts the crowd, measures the door, and tells you where you'll really be when you walk out.
+Every token has a door. On the long tail of Solana that door is narrow, and there is always a crowd behind it. Slipstream counts the crowd, measures the door, and tells you where you'll really be when you walk out.
 
 ---
 
@@ -29,7 +29,13 @@ Nothing was broken and nobody stole from you. The market simply did what it alwa
 
 Your stop price was a wish. Your fill price was the truth.
 
-ExitQueue was built in the gap between the two. It was built for the CoinGecko × Superteam *Long Tail* hackathon, for the traders who live where liquidity is thin and the exits are crowded.
+Slipstream was built in the gap between the two. It was built for the CoinGecko × Superteam *Long Tail* hackathon, for the traders who live where liquidity is thin and the exits are crowded.
+
+### Why "Slipstream"
+
+A slipstream is the moving air behind a fast vehicle. Racers who understand it ride it; racers who ignore it are thrown around by it.
+
+On a thin pool, the sellers ahead of you leave the same kind of wake: a stream of *slippage* that drags the price down before your order arrives. Slipstream maps that wake (who is in it, how strong it is, where it will leave the price) so you can ride it with a plan instead of being hit by it.
 
 ---
 
@@ -52,13 +58,13 @@ ExitQueue was built in the gap between the two. It was built for the CoinGecko �
 - When fear arrives, everyone heads for the same door at once, and the order matters.
 - Holders with deep profits and nothing left to prove sell first: insiders, developers, early wallets.
 - Everyone else sells into what they leave behind.
-- This line is invisible on a price chart. ExitQueue makes it visible.
+- This line is invisible on a price chart. Slipstream makes it visible.
 
 **The Door**
 
 - The door is your exit: the price you actually get.
 - Most tools show you the price on the sign above the door.
-- ExitQueue shows you the price on the other side of it.
+- Slipstream shows you the price on the other side of it.
 
 ---
 
@@ -68,10 +74,10 @@ ExitQueue was built in the gap between the two. It was built for the CoinGecko �
 The protagonist. Curious, willing to take risks, not naive. You don't want to be told *not* to trade. You want to trade with your eyes open.
 
 **The Early Ones**
-Developers, insiders, top holders and smart wallets with large unrealized profits. They are not villains. They are simply ahead of you in line, and ExitQueue reads who they are, what they hold and how likely they are to sell.
+Developers, insiders, top holders and smart wallets with large unrealized profits. They are not villains. They are simply ahead of you in line, and Slipstream reads who they are, what they hold and how likely they are to sell.
 
 **The Naive Price (the antagonist)**
-The stop price you typed in. It looks like a promise, but it is only a trigger. The Naive Price is the comforting lie of every trading screen: *"You will exit here."* ExitQueue's purpose is to replace it with the realistic price.
+The stop price you typed in. It looks like a promise, but it is only a trigger. The Naive Price is the comforting lie of every trading screen: *"You will exit here."* Slipstream's purpose is to replace it with the realistic price.
 
 **The Guard**
 
@@ -82,15 +88,15 @@ The stop price you typed in. It looks like a promise, but it is only a trigger. 
 
 **The Ledger**
 
-- ExitQueue's conscience. Every prediction is later checked against real trades that actually happened on-chain.
+- Slipstream's conscience. Every prediction is later checked against real trades that actually happened on-chain.
 - The results are published openly on the Accuracy page, mistakes included.
 - A tool that predicts and never checks itself is just a fortune teller.
 
 **The Watchtower (CoinGecko)**
-The source of sight: pools, holders, traders and trades, all read from CoinGecko's on-chain data. ExitQueue always credits its watchtower.
+The source of sight: pools, holders, traders and trades, all read from CoinGecko's on-chain data. Slipstream always credits its watchtower.
 
 **The Router (Jupiter)**
-The road for real swaps. When you choose to trade live, Jupiter builds the route. You sign it in your own wallet, and ExitQueue never touches your keys.
+The road for real swaps. When you choose to trade live, Jupiter builds the route. You sign it in your own wallet, and Slipstream never touches your keys.
 
 ---
 
@@ -103,7 +109,7 @@ The road for real swaps. When you choose to trade live, Jupiter builds the route
 3. **Know your exit before you enter.**
    The best time to plan your sell is before you buy.
 4. **Your keys, your call.**
-   - ExitQueue never holds your keys or your funds.
+   - Slipstream never holds your keys or your funds.
    - Paper trading is the default.
    - Live trades are signed by you, one by one.
 5. **Show the receipts.**
@@ -127,17 +133,17 @@ The score is measured the same way for every token: a $100 position, a −20% st
 
 ---
 
-## 7. The Ritual (how ExitQueue is used)
+## 7. The Ritual (how Slipstream is used)
 
 1. **Look.** Paste any token: a mint address, or a pump.fun, GeckoTerminal or DexScreener link. See its pools, its queue and its Exit Score.
 2. **Simulate.** Choose a size and a stop. Watch how the realistic exit changes under *Calm*, *Insiders exit* and *Panic*. Find the Max Safe Size, the largest position where your loss limit still holds.
-3. **Plan.** Tell ExitQueue the most you are willing to lose, and it solves the stop for you: where to set the trigger so the *realistic* fill lands within your limit. Take-profits are split into tranches that each move the price at most 2%, so you don't crash the price you are selling into.
+3. **Plan.** Tell Slipstream the most you are willing to lose, and it solves the stop for you: where to set the trigger so the *realistic* fill lands within your limit. Take-profits are split into tranches that each move the price at most 2%, so you don't crash the price you are selling into.
 4. **Guard.** Start on paper (a simulated $10,000 account) or go live with your own wallet. The Guard watches the pools and the Early Ones while you hold.
 5. **Exit.** When the time comes, one click. On paper it fills at the realistic price. Live, you sign it, and it settles on Solana mainnet.
 
 ---
 
-## 8. What ExitQueue Is Not
+## 8. What Slipstream Is Not
 
 - **Not a signal service.** We never tell you what to buy.
 - **Not a custodian.** We never hold your keys or your funds.
@@ -148,7 +154,7 @@ The score is measured the same way for every token: a $100 position, a −20% st
 
 ## 9. Voice & Tone
 
-ExitQueue speaks like **a calm, experienced trader standing next to you**: someone who has been burned before and now checks the exits first.
+Slipstream speaks like **a calm, experienced trader standing next to you**: someone who has been burned before and now checks the exits first.
 
 | We are | We are not |
 |---|---|
@@ -225,15 +231,15 @@ ExitQueue speaks like **a calm, experienced trader standing next to you**: someo
 
 **Short (≈25 words)**
 
-ExitQueue shows Solana traders what they'll really get when they sell, by simulating the holders who sell first, so you know your exit before you enter.
+Slipstream shows Solana traders what they'll really get when they sell, by simulating the holders who sell first, so you know your exit before you enter.
 
 **Medium (≈60 words)**
 
-On thin Solana pools, a −20% stop rarely fills at −20%. ExitQueue reads pools, holders and trades from CoinGecko, simulates who sells before you, and shows your realistic exit next to the naive one. It then builds a plan around your true loss limit and guards it in real time. Non-custodial, paper-first, and checked against real trades.
+On thin Solana pools, a −20% stop rarely fills at −20%. Slipstream reads pools, holders and trades from CoinGecko, simulates who sells before you, and shows your realistic exit next to the naive one. It then builds a plan around your true loss limit and guards it in real time. Non-custodial, paper-first, and checked against real trades.
 
 **Long (≈110 words)**
 
-ExitQueue is an exit-planning tool for the long tail of Solana. Most trading tools assume your stop-loss fills at your stop price. On thin pools it doesn't: insiders, developers and profitable early wallets sell first, and every sell ahead of you drags the price lower. ExitQueue makes that hidden queue visible. It scores every token's exit from 0 to 100, simulates realistic fills under calm, insider and panic scenarios, and solves the stop that keeps your *real* loss within your limit. A Guard watches your plan every 30 seconds. Trade on paper by default, or live through Jupiter with your own wallet: ExitQueue never holds your keys. Powered by CoinGecko on-chain data.
+Slipstream is an exit-planning tool for the long tail of Solana. Most trading tools assume your stop-loss fills at your stop price. On thin pools it doesn't: insiders, developers and profitable early wallets sell first, and every sell ahead of you drags the price lower. Slipstream makes that hidden queue visible. It scores every token's exit from 0 to 100, simulates realistic fills under calm, insider and panic scenarios, and solves the stop that keeps your *real* loss within your limit. A Guard watches your plan every 30 seconds. Trade on paper by default, or live through Jupiter with your own wallet: Slipstream never holds your keys. Powered by CoinGecko on-chain data.
 
 ---
 
@@ -253,7 +259,7 @@ ExitQueue is an exit-planning tool for the long tail of Solana. Most trading too
 >
 > **Know your exit before you enter.**
 >
-> — ExitQueue
+> — Slipstream
 
 ---
 

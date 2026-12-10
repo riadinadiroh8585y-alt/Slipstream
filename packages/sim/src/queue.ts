@@ -1,4 +1,4 @@
-import type { HolderRole, QueueHolder, Scenario } from '@eq/shared'
+import type { HolderRole, QueueHolder, Scenario } from '@slipstream/shared'
 import { AHEAD_Q, Q_WEIGHTS, SCENARIOS } from './weights.ts'
 
 /** One holder as the data layer delivers it (top_holders, or an aggregate fallback). */

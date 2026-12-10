@@ -1,9 +1,9 @@
-# ExitQueue
+# Slipstream
 
 > **Know your exit before you enter.**
 
 On a thin Solana pool, a −20% stop-loss rarely fills at −20%. The holders sitting on +3,000% gains sell first,
-the pool drains, and your stop fills far below its trigger. ExitQueue shows you that line **before** you buy:
+the pool drains, and your stop fills far below its trigger. Slipstream shows you that line **before** you buy:
 
 1. **Liquidity map**: every pool of the token, how deep each one really is.
 2. **Exit queue**: top holders ranked by how likely they are to sell before you (unrealized PnL, developer, early
@@ -27,7 +27,7 @@ Built for the **Long Tail** hackathon (CoinGecko × Superteam Earn), **Trading &
 
 ## Are the numbers right?
 
-The track asks whether the numbers are right and whether the risk is visible. ExitQueue checks itself two ways:
+The track asks whether the numbers are right and whether the risk is visible. Slipstream checks itself two ways:
 
 - **Jupiter cross-check (every simulation).** For the same USD buy, the simulator's pool model is compared with a live
   Jupiter Swap v2 quote over all routes. On the tokens we tested, the model was within −0.1% to +1.7% of Jupiter.
@@ -78,7 +78,7 @@ CoinGecko data is never exported: the API only returns what each screen shows.
 Requires Node.js ≥ 22.16 (it uses the built-in `node:sqlite`) and a CoinGecko API key with on-chain access.
 
 ```bash
-git clone <this repo> exitqueue && cd exitqueue
+git clone <this repo> slipstream && cd slipstream
 npm install
 cp .env.example .env        # then set COINGECKO_API_KEY
 npm run dev                 # Nuxt: pages and API on http://127.0.0.1:5174
@@ -100,8 +100,8 @@ npm run build && npm start # production build (.output/) served by Nitro
 **Production:** one Docker image runs the Nuxt server (Nitro), which serves the API and the SPA:
 
 ```bash
-docker build -t exitqueue .
-docker run -p 8788:8788 --env-file .env -e PUBLIC_URL=https://your.domain exitqueue
+docker build -t slipstream .
+docker run -p 8788:8788 --env-file .env -e PUBLIC_URL=https://your.domain slipstream
 ```
 
 Use a Turso database (`DATABASE_URL=libsql://…`, `DATABASE_AUTH_TOKEN`) or mount a volume on `/app/data`.
@@ -113,7 +113,7 @@ Every piece runs on a free tier. CoinGecko uses the hackathon's free Analyst key
 works, but holder PnL is then unavailable and the queue is marked "reduced". Jupiter is keyless.
 
 1. **Database:** create a free [Turso](https://turso.tech) database and a token:
-   `turso db create exitqueue`, `turso db show exitqueue --url`, `turso db tokens create exitqueue`.
+   `turso db create slipstream`, `turso db show slipstream --url`, `turso db tokens create slipstream`.
 2. **Host:** push this repository to GitHub, then in [Render](https://render.com) choose
    **New → Blueprint** and pick the repository. `render.yaml` creates one free Docker web service.
 3. **Secrets:** in the Render dashboard set
@@ -139,7 +139,7 @@ packages/core     CoinGecko client (throttle, TTL cache, Sourced<T>), Solana hel
 packages/shared   API DTO types shared by the API and the web app
 packages/sim      Pure, deterministic model: pools (CPMM), exit queue, replay, max safe size,
                   Exit Score, stop solver, take-profit tranches  (unit-tested)
-apps/exitqueue   Nuxt 4 full-stack app (SPA mode)
+apps/slipstream   Nuxt 4 full-stack app (SPA mode)
   app/            Vue pages (Home, Token, Plan builder, Plan, Portfolio, Accuracy, Methodology),
                   components, Wallet Standard + Sign-In With Solana composables, Tailwind 4 theme
   server/api/v1/  Nitro server routes: tokens, simulate, trending, plans, paper portfolio, auth,
@@ -174,12 +174,12 @@ Built during the hackathon. These pieces were adapted from the author's earlier 
 
 | From | Used in |
 |---|---|
-| Who Got Paid (`packages/core` CoinGecko client, cache, attribution, Solana helpers; server skeleton: env, errors, log, db, rate limit, job scheduler; UI shell: PageState, Attribution) | `packages/core`, `apps/exitqueue/server/lib`, `apps/exitqueue/app` |
-| Autonomous Launchpad (Sign-In With Solana session, Wallet Standard composable, base64/base58 helpers) | `apps/exitqueue/server/lib/auth/session.ts`, `apps/exitqueue/app/composables/useWallet.ts`, `apps/exitqueue/app/utils/encoding.ts` |
-| meridian (Jupiter order → sign → execute flow, re-written for in-browser signing) | `apps/exitqueue/server/lib/jupiter.ts` |
-| euto-protocol (dark theme tokens, as a starting palette) | `apps/exitqueue/app/assets/css/main.css` |
+| Who Got Paid (`packages/core` CoinGecko client, cache, attribution, Solana helpers; server skeleton: env, errors, log, db, rate limit, job scheduler; UI shell: PageState, Attribution) | `packages/core`, `apps/slipstream/server/lib`, `apps/slipstream/app` |
+| Autonomous Launchpad (Sign-In With Solana session, Wallet Standard composable, base64/base58 helpers) | `apps/slipstream/server/lib/auth/session.ts`, `apps/slipstream/app/composables/useWallet.ts`, `apps/slipstream/app/utils/encoding.ts` |
+| meridian (Jupiter order → sign → execute flow, re-written for in-browser signing) | `apps/slipstream/server/lib/jupiter.ts` |
+| euto-protocol (dark theme tokens, as a starting palette) | `apps/slipstream/app/assets/css/main.css` |
 
 ## License
 
-MIT. Data © CoinGecko / GeckoTerminal, used under the CoinGecko API terms; ExitQueue is not affiliated with or endorsed
+MIT. Data © CoinGecko / GeckoTerminal, used under the CoinGecko API terms; Slipstream is not affiliated with or endorsed
 by CoinGecko or Jupiter.

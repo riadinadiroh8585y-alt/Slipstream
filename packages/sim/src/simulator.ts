@@ -1,4 +1,4 @@
-import type { LossPoint, Scenario } from '@eq/shared'
+import type { LossPoint, Scenario } from '@slipstream/shared'
 import { buy, clonePools, marketPrice, pushDownTo, sell, type ModelPool } from './amm.ts'
 import { firstWave, type HolderInput, type QueueContext } from './queue.ts'
 import { SCORE_SIZE_USD, SCORE_STOP_PCT } from './weights.ts'

@@ -1,4 +1,4 @@
-# ExitQueue: design document
+# Slipstream: design document
 
 > This is the original design document (spec "02"), kept for reference. The build differs in these places:
 >
@@ -17,12 +17,12 @@
 |---|---|
 | Track | Trading & Financial Markets |
 | Judge lens | "Are the numbers right? Is the risk handled?" Devnet and paper trading are allowed. |
-| Repo | `exitqueue` (separate repository) |
+| Repo | `slipstream` (separate repository) |
 
 ---
 
 ## 1. Summary
-ExitQueue shows long-tail traders where they stand in line to exit **before** they enter:
+Slipstream shows long-tail traders where they stand in line to exit **before** they enter:
 
 1. **Liquidity map.** It maps every pool of a token with CoinGecko onchain data.
 2. **Exit queue.** It ranks holders by how likely they are to sell before you, using top-holder unrealized PnL, developer holdings, labeled top traders and recent sells.
@@ -31,7 +31,7 @@ ExitQueue shows long-tail traders where they stand in line to exit **before** th
 5. **Live guard.** It watches trades and tightens your stop when a large, profitable holder starts selling.
 6. **Accuracy check.** A public page compares the simulator's predicted price impact with real trades.
 
-**Form pitch:** *ExitQueue simulates who sells before you in thin Solana pools, shows your realistic exit price and safe size, and places liquidity-aware TP/SL that tighten when insiders start selling.*
+**Form pitch:** *Slipstream simulates who sells before you in thin Solana pools, shows your realistic exit price and safe size, and places liquidity-aware TP/SL that tighten when insiders start selling.*
 
 ---
 
@@ -42,7 +42,7 @@ ExitQueue shows long-tail traders where they stand in line to exit **before** th
 
 **Novelty:**
 
-| Existing | Gap | ExitQueue |
+| Existing | Gap | Slipstream |
 |---|---|---|
 | TP/SL in terminals | Assumes your order fills at the trigger price | Simulates the **queue of sellers ahead of you** |
 | Slippage calculators | Static pool depth now | Depth **after** insiders exit |
@@ -108,7 +108,7 @@ Shared stack (see `README.md` §3) plus:
 - No LLM is needed. Optional: Claude writes a one-paragraph "why" for the plan (`EXPLAIN_WITH_CLAUDE=true`).
 
 ```
-exitqueue/
+slipstream/
 ├─ packages/core/src/        coingecko.ts, features.ts, solana.ts
 ├─ packages/sim/src/         cpmm.ts, queue.ts, simulator.ts, plan.ts, exitScore.ts
 ├─ apps/api/src/
@@ -339,7 +339,7 @@ DEPTH_FACTOR_CLMM=0.6
 TRANCHE_MAX_IMPACT=0.02
 EXPLAIN_WITH_CLAUDE=false
 ANTHROPIC_API_KEY=
-DATABASE_URL=file:./data/exitqueue.db
+DATABASE_URL=file:./data/slipstream.db
 DATABASE_AUTH_TOKEN=
 PORT=8788
 WEB_ORIGIN=http://localhost:3000

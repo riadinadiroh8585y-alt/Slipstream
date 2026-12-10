@@ -1,4 +1,4 @@
-import type { PoolKind } from '@eq/shared'
+import type { PoolKind } from '@slipstream/shared'
 import {
   CONCENTRATED_DEXES,
   CURVE_DEXES,

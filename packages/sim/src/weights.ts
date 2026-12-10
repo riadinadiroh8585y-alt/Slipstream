@@ -1,4 +1,4 @@
-import type { Scenario } from '@eq/shared'
+import type { Scenario } from '@slipstream/shared'
 
 /**
  * Every tunable number of the model, in one versioned place. The Methodology page shows this file's

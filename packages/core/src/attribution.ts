@@ -3,7 +3,7 @@
  * wording, a link to the source, placed close to the data it credits (above or below each data
  * set). It credits the data source only and must never suggest a partnership or endorsement.
  */
-const UTM = 'utm_source=exitqueue&utm_medium=referral'
+const UTM = 'utm_source=slipstream&utm_medium=referral'
 
 export const ATTRIBUTION = {
   text: 'Powered by CoinGecko API',

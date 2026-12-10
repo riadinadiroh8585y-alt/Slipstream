@@ -1,4 +1,4 @@
-import type { Scenario, TpLevel } from '@eq/shared'
+import type { Scenario, TpLevel } from '@slipstream/shared'
 import { atPrice, buy, clonePools, marketPrice, sell } from './amm.ts'
 import { replay, type Market } from './simulator.ts'
 import { GUARD_TIGHTEN_PCT, TRANCHE_MAX_IMPACT_PCT } from './weights.ts'

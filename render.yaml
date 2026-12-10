@@ -4,7 +4,7 @@
 # (and its background jobs) awake. See README → "Free deploy".
 services:
   - type: web
-    name: exitqueue
+    name: slipstream
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile

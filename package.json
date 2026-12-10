@@ -1,5 +1,5 @@
 {
-  "name": "exitqueue",
+  "name": "slipstream",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,14 +13,14 @@
     "node": ">=22.16"
   },
   "scripts": {
-    "dev": "npm run dev -w @eq/app",
-    "build": "npm run build -w @eq/app",
-    "start": "npm run start -w @eq/app",
+    "dev": "npm run dev -w @slipstream/app",
+    "build": "npm run build -w @slipstream/app",
+    "start": "npm run start -w @slipstream/app",
     "test": "vitest run",
-    "typecheck": "tsc -p packages/core && tsc -p packages/shared && tsc -p packages/sim && npm run typecheck -w @eq/app",
-    "db:generate": "npm run db:generate -w @eq/app",
-    "probe": "npm run probe -w @eq/app --",
-    "e2e:paper": "npm run e2e:paper -w @eq/app"
+    "typecheck": "tsc -p packages/core && tsc -p packages/shared && tsc -p packages/sim && npm run typecheck -w @slipstream/app",
+    "db:generate": "npm run db:generate -w @slipstream/app",
+    "probe": "npm run probe -w @slipstream/app --",
+    "e2e:paper": "npm run e2e:paper -w @slipstream/app"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
